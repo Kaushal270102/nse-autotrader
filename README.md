@@ -12,12 +12,15 @@ A fully automatic trading bot for NSE stocks on Zerodha, with a web dashboard.
 ---
 
 ## Free paper trading on GitHub (no server)
-A GitHub Actions job runs **every weekday at about 14:45 IST** on GitHub's computers. It costs nothing and needs no setup.
-- It checks open paper trades for stop, target or time exit, scans the Nifty 50, and opens new paper trades.
-- Results go to **[DASHBOARD.md](DASHBOARD.md)**. Open it in the GitHub app.
-- To run it by hand: Actions → *Daily paper trading* → **Run workflow**.
+Two paper bots run on GitHub's computers, each with **₹20,000** of fake money. No setup or cost.
+- **2:45 PM bot** (`paper_daily.py`): runs once a day around 2:45 PM. It buys stocks that close above their 20-day high on 1.5× volume.
+- **All-day bot** (`paper_allday.py`): runs every 15 minutes from 9:30 to 3:15. It buys the moment a stock first crosses its 20-day high.
+- Both follow the same rules: at most 3 stocks and ₹6,500 per stock, about ₹200 risk per trade, a stop at 3× ATR, a target of 2R, and a sale after 20 days. Charges include the ₹16 DP fee on every sale.
+- Results go to **[DASHBOARD.md](DASHBOARD.md)** and `docs/index.html`, with both bots side by side.
 
-Live trading still needs the server below. SEBI requires a static IP for API orders, and GitHub's computers don't have one.
+Backtest at ₹20,000 (Dec 2023 – Nov 2026, realistic portfolio): the 2:45 PM bot made −₹1,637 and the all-day bot −₹394. **Practice only.**
+
+Live trading still needs the server below. SEBI requires a static IP for API orders.
 
 ## How a trading day works (live server)
 

@@ -3,11 +3,11 @@
 
 mode: paper            # paper = fake money | live = real orders on Zerodha
 data_source: kite      # kite (needs ₹500/month Connect plan) | yahoo (free, delayed; paper only)
-capital: 100000        # money the bot is allowed to use
+capital: 20000         # money the bot is allowed to use
 
 limits:
-  max_daily_loss: 1500           # stop all new trades for the day after this loss
-  max_capital_per_trade_pct: 25  # never put more than this % of capital in one stock
+  max_daily_loss: 600            # stop all new trades for the day after this loss
+  max_capital_per_trade_pct: 32.5  # max ₹6,500 of ₹20,000 in one stock
   square_off_on_daily_loss: true # also close intraday positions when the limit is hit
 
 intraday:                # Opening Range Breakout on 5-minute candles, MIS product
@@ -24,7 +24,7 @@ intraday:                # Opening Range Breakout on 5-minute candles, MIS produ
 
 swing:                   # 20-day breakout in an uptrend, CNC (delivery) product
   enabled: true
-  risk_per_trade: 1000
+  risk_per_trade: 200    # 1% of capital
   max_open_positions: 3
   breakout_days: 20
   trend_dma: 50
@@ -35,9 +35,14 @@ swing:                   # 20-day breakout in an uptrend, CNC (delivery) product
   scan_time: "15:15"     # scan near the close on today's daily candle
   min_volume_ratio: 1.5
 
+costs_flat_per_trade: 16  # Zerodha DP charge (~₹15.34 incl. GST) on every delivery sale
 costs_pct:               # approx. round-trip charges (brokerage+STT+fees), used in P&L estimates/backtest
   intraday: 0.06
   swing: 0.25
+
+allday:                  # paper bot that buys the moment a stock crosses its 20-day high
+  scan_from: "09:30"
+  scan_until: "15:15"
 
 watchlist: nifty50.txt
 holidays: []             # add NSE trading holidays as "YYYY-MM-DD" (from nseindia.com)

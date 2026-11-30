@@ -35,6 +35,8 @@ class Engine:
         sign = 1 if t["side"] == "BUY" else -1
         gross = (exit_px - t["entry"]) * t["qty"] * sign
         cost = self.cfg["costs_pct"][t["style"]] / 100 * t["entry"] * t["qty"]
+        if t["style"] == "swing":
+            cost += self.cfg.get("costs_flat_per_trade", 0)
         return round(gross - cost, 2)
 
     def close(self, t, px, reason, now):
