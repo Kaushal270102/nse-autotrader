@@ -17,9 +17,9 @@ BACKTEST = {
         {"name": "2:45 PM bot", "trades": 90, "win": "46%", "pnl": -1637, "peryr": "−2.7%"},
         {"name": "All-day bot", "trades": 105, "win": "42%", "pnl": -394, "peryr": "−0.7%"}],
         "warn": "With this money, both bots <b>lost money</b> in the 3-year backtest, mainly because the ₹16 fee on every sale eats small profits. Treat this as practice, not income."},
-    "us": {"period": "Sep 2023 – Nov 2026, $250", "rows": [
-        {"name": "Near-close bot", "trades": 110, "win": "59%", "pnl": 81, "peryr": "+10.9%"},
-        {"name": "All-day bot", "trades": 116, "win": "49%", "pnl": 11, "peryr": "+1.5%"}],
+    "us": {"period": "Sep 2023 – Nov 2026, $216.71 (= ₹20,000)", "rows": [
+        {"name": "Near-close bot", "trades": 110, "win": "59%", "pnl": 70.4, "peryr": "+10.9%"},
+        {"name": "All-day bot", "trades": 116, "win": "49%", "pnl": 9.6, "peryr": "+1.5%"}],
         "warn": "The near-close bot did better in the US (no per-trade fees, fractional shares), but still less than simply holding the S&amp;P 500 (+18%/yr), and the test used today's biggest companies, which flatters it."},
 }
 
@@ -115,7 +115,7 @@ def write_reports(cfg, now=None, trend=None, m=None):
     per_stock = cfg["capital"] * cfg["limits"]["max_capital_per_trade_pct"] / 100
     bt = BACKTEST[m["key"]]
     data = {
-        "market": m["key"], "market_name": m["name"], "cur": cur, "other": "us/" if m["key"] == "in" else "../",
+        "market": m["key"], "market_name": m["name"], "cur": cur, "other": "../us/" if m["key"] == "in" else "../in/",
         "other_name": "US market" if m["key"] == "in" else "India market",
         "title": title, "updated": f"{now:%d %b %Y, %H:%M} {tzname}", "trend": trend, "index_name": m["index_name"],
         "capital": cfg["capital"], "risk": c["risk_per_trade"], "bots": bots, "open": open_rows, "signals": sig_rows,
@@ -138,6 +138,7 @@ def write_reports(cfg, now=None, trend=None, m=None):
     for k, (name, db) in dbs.items():
         status["bots"].append({
             "name": name, "booked": round(db.realized_pnl(""), 2), "last_run": db.get("last_run", "–"),
+            "kpi": next(x["kpi"] for x in bots if x["name"] == name),
             "note": db.get("last_note", ""), "closed": len(db.rows("SELECT id FROM trades WHERE status='closed'")),
             "positions": [{"sym": t["symbol"], "qty": t["qty"], "entry": round(t["entry"], 2), "stop": round(t["stop"], 2),
                            "target": round(t["target"], 2)} for t in all_open[k]]})
@@ -160,4 +161,28 @@ def write_reports(cfg, now=None, trend=None, m=None):
            [f"| {t['bot']} | {t['date']} | **{t['sym']}** | {t['entry']:.2f} | {t['exit']:.2f} | {t['reason']} | {f(t['pnl'])} |" for t in closed_rows[:30]]) if closed_rows else ["_None yet_"]
     md.append(f"\n<sub>{data['rules']}</sub>")
     out["md"].write_text("\n".join(md) + "\n")
+    write_hub()
     return data
+
+
+def write_hub():
+    """Overview page (docs/index.html): India and US side by side, with a combined total in rupees."""
+    from .html_dashboard import render_hub
+    from .markets import MARKETS
+    fx = None
+    try:
+        import yfinance as yf
+        h = yf.Ticker("USDINR=X").history(period="5d")
+        fx = round(float(h["Close"].iloc[-1]), 2)
+    except Exception:
+        pass
+    fx = fx or 92.29
+    markets = []
+    for key in ("in", "us"):
+        p = ROOT / MARKETS[key]["out"]["json"]
+        st = json.loads(p.read_text()) if p.exists() else {"bots": [], "updated": "–"}
+        markets.append({"key": key, "name": MARKETS[key]["name"], "cur": MARKETS[key]["cur"], "tz": MARKETS[key]["tz"],
+                        "open": MARKETS[key]["open"], "close": MARKETS[key]["close"], "index": MARKETS[key]["index_name"],
+                        "capital": MARKETS[key]["capital"], "updated": st.get("updated", "–"),
+                        "link": "in/" if key == "in" else "us/", "bots": st.get("bots", [])})
+    (ROOT / "docs" / "index.html").write_text(render_hub({"fx": fx, "markets": markets}))

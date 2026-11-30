@@ -53,7 +53,7 @@ details{margin-top:28px;color:var(--mut);font-size:14px}summary{cursor:pointer;f
 <main class="band">
   <h1 id="title"></h1>
   <div class="sub"><span class="pill">Paper · fake money</span><span id="upd"></span><span id="trend"></span></div>
-  <nav class="sub" style="margin-top:8px"><a id="other" style="color:var(--b2);font-weight:700"></a><a href="control.html" id="ctl" style="color:var(--b2);font-weight:700">Control panel</a></nav>
+  <nav class="sub" style="margin-top:8px"><a href="../" style="color:var(--b2);font-weight:700">← Overview</a><a id="other" style="color:var(--b2);font-weight:700"></a><a href="control.html" id="ctl" style="color:var(--b2);font-weight:700">Control panel</a></nav>
   <section class="bots" id="bots"></section>
   <div class="figbox"><div class="figcap" id="cap"></div><div class="fig"><svg id="chart" role="img" aria-label="P&L of both bots over time"></svg></div></div>
   <h2>Open positions</h2><div id="open"></div>
@@ -80,7 +80,7 @@ $('title').textContent = D.title;
 $('upd').textContent = 'Updated ' + D.updated;
 $('trend').textContent = D.trend == null ? '' : (D.index_name || 'Index') + ' trend: ' + (D.trend ? 'up (buying allowed)' : 'down (no new buys)');
 $('other').href = D.other; $('other').textContent = '→ ' + D.other_name;
-$('ctl').href = D.market === 'us' ? '../control.html' : 'control.html';
+$('ctl').href = '../control.html';
 $('btp').textContent = D.bt_period || ''; $('btw').innerHTML = D.bt_warn || '';
 $('rules').textContent = D.rules;
 const lead = Math.round(D.bots[0].kpi.total) === Math.round(D.bots[1].kpi.total) ? -1 : D.bots[0].kpi.total > D.bots[1].kpi.total ? 0 : 1;
@@ -131,3 +131,80 @@ const ro = new ResizeObserver(draw); ro.observe(svg);
 def render(data):
     blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     return TEMPLATE.replace("__DATA__", blob)
+
+
+HUB = r"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoTrader Overview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a two-market scoreboard: plain and exact.
+   IDEA: two exchange boards hung side by side, each with its own clock.
+   PICTURE: two market panels with a live open/closed clock; the combined total on a yellow slab.
+   COLOUR and TYPE: white / ink #101418, yellow slab, slate; green/red for gains/losses. Manrope.
+   LAYOUT: total first, then India | US panels, then links. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6672,#97a2ae);
+--line:light-dark(#e4e8ec,#252c34);--card:light-dark(#f5f7f9,#171d24);--y:#ffd84a;--up:light-dark(#0f8a4f,#3ccf86);--dn:light-dark(#c62f2f,#ff6b6b);--b2:light-dark(#2563c9,#7aa7ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:auto;padding:clamp(18px,4vw,44px) max(5vw,16px)}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:0 0 8px;font-weight:800;text-wrap:balance}
+.sub{color:var(--mut);font-size:14px}.sub a,.lnk{color:var(--b2);font-weight:700}
+.slab{background:var(--y);color:#101418;border-radius:14px;padding:18px 20px;margin-top:16px;display:flex;flex-wrap:wrap;gap:10px 30px;align-items:baseline}
+.slab .big{font-size:clamp(34px,6vw,52px);font-weight:800;line-height:1;white-space:nowrap}.slab .lb{font-size:14px;font-weight:700}
+.mk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.p{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.p .hd{padding:14px 16px;background:var(--card);display:flex;justify-content:space-between;gap:10px;align-items:center}
+.p .hd b{font-size:20px}.st{font-size:13px;font-weight:800;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.st.on{background:var(--up);color:#fff}.st.off{background:var(--line);color:var(--mut)}
+.p .tot{padding:14px 16px 4px}.p .tot .v{font-size:32px;font-weight:800;white-space:nowrap}
+.bot{display:flex;justify-content:space-between;gap:10px;padding:10px 16px;border-top:1px solid var(--line);font-size:15px}
+.bot .s{font-size:12px;color:var(--mut)}
+.pos{padding:8px 16px 12px;font-size:14px}.pos div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;padding:4px 0}
+.p .ft{margin-top:auto;padding:12px 16px;border-top:1px solid var(--line)}
+.up{color:var(--up)}.dn{color:var(--dn)}
+@media(max-width:720px){.mk{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+<h1 id="title"></h1>
+<div class="sub">Paper trading · fake money · ₹20,000 per market, split the same way in both · <a href="control.html">Control panel</a></div>
+<div class="slab"><div><div class="lb">Total P&amp;L, both markets</div><div class="big" id="total"></div></div><div class="lb" id="split"></div></div>
+<section class="mk" id="mk"></section>
+<p class="sub" id="fx" style="margin-top:16px"></p>
+<script>
+{
+const D = __DATA__;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (v, cur) => { const d = cur === '$' ? 2 : 0; return (v < 0 ? '−' : '') + cur + Math.abs(v).toLocaleString(cur === '$' ? 'en-US' : 'en-IN', {minimumFractionDigits: d, maximumFractionDigits: d}); };
+const cls = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
+const toInr = (v, cur) => cur === '$' ? v * D.fx : v;
+const isOpen = m => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: m.tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false}).formatToParts(new Date()).map(x => [x.type, x.value]));
+  const t = (+p.hour) * 60 + (+p.minute), [oh, om] = m.open.split(':'), [ch, cm] = m.close.split(':');
+  return !['Sat', 'Sun'].includes(p.weekday) && t >= oh * 60 + +om && t < ch * 60 + +cm; };
+let grand = 0; const parts = [];
+$('mk').innerHTML = D.markets.map(m => {
+  const tot = m.bots.reduce((a, b) => a + ((b.kpi && b.kpi.total) || b.booked || 0), 0);
+  grand += toInr(tot, m.cur); parts.push(`${m.name} ${fmt(toInr(tot, m.cur), '₹')}`);
+  const on = isOpen(m);
+  const bots = m.bots.map(b => { const k = b.kpi || {}; const v = k.total ?? b.booked ?? 0;
+    return `<div class="bot"><div><b>${esc(b.name)}</b><div class="s">${esc(k.positions ?? b.positions.length)}/3 stocks · ${esc(k.closed ?? b.closed ?? 0)} closed · ran ${esc(b.last_run)}</div><div class="s">${esc(b.note || '')}</div></div><b class="${cls(v)}">${fmt(v, m.cur)}</b></div>`; }).join('');
+  const pos = m.bots.flatMap(b => b.positions.map(p => ({...p, bot: b.name})));
+  return `<div class="p"><div class="hd"><div><b>${esc(m.name)}</b><div class="sub">${esc(m.index)} · ${esc(m.open)}–${esc(m.close)} local</div></div><span class="st ${on ? 'on' : 'off'}">${on ? 'Open now' : 'Closed'}</span></div>
+    <div class="tot"><div class="sub">Each bot has ${fmt(m.capital, m.cur)}${m.cur === '$' ? ` (≈ ₹${Math.round(m.capital * D.fx).toLocaleString('en-IN')})` : ''}</div><div class="v ${cls(tot)}">${fmt(tot, m.cur)}${m.cur === '$' ? ` <span class="sub">≈ ${fmt(toInr(tot, '$'), '₹')}</span>` : ''}</div></div>
+    ${bots}
+    <div class="pos">${pos.length ? pos.map(p => `<div><span><b>${esc(p.sym)}</b> ×${esc(+Number(p.qty).toFixed(4))} · ${esc(p.bot.replace(' bot', ''))}</span><span class="sub">bought ${esc(p.entry)} · stop ${esc(p.stop)} · target ${esc(p.target)}</span></div>`).join('') : '<span class="sub">No open positions.</span>'}</div>
+    <div class="ft"><a class="lnk" href="${esc(m.link)}">Open ${esc(m.name)} dashboard →</a> <span class="sub">· updated ${esc(m.updated)}</span></div></div>`;
+}).join('');
+$('total').textContent = fmt(grand, '₹'); $('total').className = 'big';
+$('split').textContent = parts.join(' · ');
+$('title').textContent = grand === 0 ? 'India and US bots, side by side' : `Both markets: ${fmt(grand, '₹')} so far`;
+$('fx').textContent = `US amounts converted at ₹${D.fx} per $ (latest daily rate). Each market's own dashboard has full positions, signals and trades.`;
+}
+</script></main></body></html>"""
+
+
+def render_hub(data):
+    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    return HUB.replace("__DATA__", blob)

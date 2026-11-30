@@ -12,12 +12,12 @@ A fully automatic trading bot for NSE stocks on Zerodha, with a web dashboard.
 ---
 
 ## Free paper trading on GitHub (no server)
-Four paper bots run on GitHub, two per market:
+Four paper bots run on GitHub, two per market, with the same money in each market. `docs/index.html` is the overview of both.
 
 | Market | Money | Near-close bot | All-day bot | Dashboard |
 |---|---|---|---|---|
-| India (NIFTY 50) | ₹20,000 each | 2:45 PM IST | every 15 min, 9:30–3:15 IST | `docs/index.html`, DASHBOARD.md |
-| US (100 large caps) | $250 each, fractional shares | 3:40 PM New York | every 15 min, 9:45–3:40 New York | `docs/us/index.html`, DASHBOARD_US.md |
+| India (NIFTY 50) | ₹20,000 each | 2:45 PM IST | every 15 min, 9:30–3:15 IST | `docs/in/index.html`, DASHBOARD.md |
+| US (100 large caps) | $216.71 each (= ₹20,000), fractional shares | 3:40 PM New York | every 15 min, 9:45–3:40 New York | `docs/us/index.html`, DASHBOARD_US.md |
 
 - A single **market-day** job per market (`market_day.py`, workflows `market-day.yml` and `market-day-us.yml`) runs both bots for the whole session. It starts at most once a day.
 - **Control panel** (`docs/control.html`): buttons to start any bot by hand. It needs a fine-grained GitHub token with *Actions: Read and write*, stored only in your browser.
