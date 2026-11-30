@@ -56,12 +56,30 @@ td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .gap{display:flex;align-items:center;gap:8px;min-width:150px}.gap .bar{flex:1;height:8px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}
 .gap .bar i{position:absolute;right:0;top:0;bottom:0;border-radius:99px}.gap b{font-size:13px;width:52px;text-align:right;font-variant-numeric:tabular-nums}
 .empty{color:var(--mut);padding:12px 0}
+tr.row{cursor:pointer}tr.row:hover td{background:var(--card)}tr.row:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.spk{width:96px;height:30px;display:block}
+tr.detail>td{background:var(--card);padding:16px}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+.cfig{position:relative;min-height:280px}.cfig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin-top:6px}.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.plan h4{margin:0 0 6px;font-size:16px}.plan p{margin:0 0 10px;font-size:15px}
+.scn{display:grid;gap:8px;margin-top:8px}.scn div{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:15px}
+.scn b{white-space:nowrap}
+.alloc{display:flex;height:46px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:10px 0 6px}
+.alloc div{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;padding:0 6px;text-align:center;line-height:1.2}
+.alloc .slot{background:var(--y);color:#101418;border-right:2px solid var(--bg)}.alloc .cash{background:var(--card);color:var(--mut)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.steps li{border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 50px;position:relative;font-size:15px}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:#101418;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.steps b{display:block;margin-bottom:2px}
+.bt{font-size:14px;color:var(--mut);margin-top:10px}
 details{margin-top:28px;color:var(--mut);font-size:14px}summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:44px;display:flex;align-items:center}
-@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}.money{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.money .m:last-child{grid-column:span 2}}
+@media(max-width:820px){.hero,.dgrid{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}.money{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.money .m:last-child{grid-column:span 2}}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
 .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.2em;text-align:start}
 .stack td::before{content:attr(data-l);float:inline-start;width:6.8em;margin-inline-start:-7.2em;color:var(--mut);font-size:13px}.stack td:empty{display:none}
-.stack td.n{text-align:start}.gap{min-width:0}}
+.stack td.n{text-align:start}.gap{min-width:0}
+.stack tr.detail td{padding:12px;display:block}.stack tr.detail td::before{display:none}}
 </style></head><body>
 <main class="band">
   <h1 id="title">Loading live market…</h1>
@@ -93,6 +111,21 @@ details{margin-top:28px;color:var(--mut);font-size:14px}summary{cursor:pointer;f
   <div class="actions">
     <a class="btn pri" href="https://kite.zerodha.com/funds" target="_blank" rel="noopener">Add money in Kite</a>
     <button class="btn" id="refreshMoney" type="button">Refresh balance</button>
+  </div>
+
+  <h2>The bot's plan</h2>
+  <div class="card">
+    <p style="margin:0">With <b>₹1,00,000</b> of paper money, the bot holds <b>at most 3 stocks</b> at a time and puts <b>at most ₹25,000</b> in any one. The rest stays in cash. On every trade it plans to lose <b>no more than ₹1,000</b> (1% of the money) and aims to make <b>₹2,000</b>.</p>
+    <div class="alloc" aria-label="How the money is split"><div class="slot" style="flex:25">Stock 1<br>up to ₹25k</div><div class="slot" style="flex:25">Stock 2<br>up to ₹25k</div><div class="slot" style="flex:25">Stock 3<br>up to ₹25k</div><div class="cash" style="flex:25">Cash<br>₹25k+</div></div>
+    <ol class="steps">
+      <li><b>2:45 PM, every weekday</b>Checks NIFTY 50 is above its 50-day average. If not, it buys nothing that day.</li>
+      <li><b>Find breakouts</b>Buys a stock closing above its 20-day high on 1.5× normal volume, while it is above its own 50-day average.</li>
+      <li><b>Size the trade</b>Shares = ₹1,000 ÷ (price − stop). Stop = 3 × the stock's average daily move below the buy price.</li>
+      <li><b>If price rises to the target</b>Sells for about +₹2,000 (target = 2 × the risk above the buy price).</li>
+      <li><b>If price falls to the stop</b>Sells for about −₹1,000. The loss is capped.</li>
+      <li><b>If neither in 20 trading days</b>Sells at that day's price, whatever it is, and frees the slot.</li>
+    </ol>
+    <div class="bt">Backtest of these rules (Dec 2023 – Nov 2026): 450 trades, 49% winners, +₹18,955 total after charges, worst dip −₹33,236. Past results, not a promise. Tap any stock below to see its chart and its exact trade plan.</div>
   </div>
 
   <h2>Bot scanner · NIFTY 50</h2>
@@ -158,7 +191,8 @@ function levelsFrom(rows, today) {
   if (done.length < 50) return null;
   const last20 = done.slice(-20), last49 = done.slice(-49);
   const atr = (() => { const t = done.slice(-15); let s = 0; for (let i = 1; i < t.length; i++) s += Math.max(t[i].high - t[i].low, Math.abs(t[i].high - t[i - 1].close), Math.abs(t[i].low - t[i - 1].close)); return s / (t.length - 1); })();
-  return {hh20: Math.max(...last20.map(r => r.high)), sum49: last49.reduce((a, r) => a + r.close, 0), vavg: last20.reduce((a, r) => a + r.volume, 0) / 20, atr};
+  return {hh20: Math.max(...last20.map(r => r.high)), sum49: last49.reduce((a, r) => a + r.close, 0), vavg: last20.reduce((a, r) => a + r.volume, 0) / 20, atr,
+    rows: done.map(r => ({d: String(r.date).slice(0, 10), c: r.close, h: r.high, l: r.low}))};
 }
 
 /* ---------- render ---------- */
@@ -175,7 +209,7 @@ function evaluate() {
     if (ltp <= ma50) st = 'down';
     else if (ltp > L.hh20) st = volx >= 1.5 ? 'sig' : 'vol';
     else if (gap <= 2) st = 'near';
-    return {sym, ltp, day, st, gap, volx, hh20: L.hh20, ma50, stop: ltp - 3 * L.atr};
+    return {sym, ltp, day, st, gap, volx, hh20: L.hh20, ma50, L};
   });
 }
 function render() {
@@ -209,18 +243,87 @@ function render() {
   else if (S.filter === 'lose') list.sort((a, b) => (a.day ?? 99) - (b.day ?? 99));
   else list.sort((a, b) => rank[a.st] - rank[b.st] || (a.gap ?? 99) - (b.gap ?? 99));
   if (!list.length) { $('scan').innerHTML = '<div class="empty">No stocks in this group right now.</div>'; return; }
-  const head = ['Stock', 'Price', 'Today', 'Gap to breakout', 'Volume', 'Status'];
-  $('scan').innerHTML = `<table class="stack"><thead><tr>${head.map((h, i) => `<th class="${[1, 2, 4].includes(i) ? 'n' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${list.map(r => {
+  const head = ['Stock', '3 months', 'Price', 'Today', 'Gap to breakout', 'Volume', 'Status'];
+  $('scan').innerHTML = `<table class="stack"><thead><tr>${head.map((h, i) => `<th class="${[2, 3, 5].includes(i) ? 'n' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${list.map(r => {
     let [lbl, cls] = STATUS[r.st];
     if (r.st === 'sig' && S.marketUp === false) lbl = 'Signal · market down';
     const g = r.gap == null ? '' : r.gap <= 0 ? `<div class="gap"><div class="bar"><i style="left:0;background:var(--up)"></i></div><b class="ok">above</b></div>`
       : `<div class="gap"><div class="bar"><i style="width:${Math.max(4, 100 - Math.min(r.gap, 10) * 10)}%;left:0;right:auto;background:${r.st === 'down' ? 'var(--dn)' : r.st === 'near' ? 'var(--y)' : 'var(--mut)'}"></i></div><b>${r.gap.toFixed(1)}%</b></div>`;
-    return `<tr><td data-l="Stock"><b>${esc(r.sym)}</b></td><td class="n" data-l="Price">${r.ltp != null ? num(r.ltp) : '–'}</td>
+    const open = S.open === r.sym;
+    return `<tr class="row" data-sym="${esc(r.sym)}" tabindex="0" aria-expanded="${open}"><td data-l="Stock"><b>${esc(r.sym)}</b></td><td data-l="3 months">${mini(r)}</td><td class="n" data-l="Price">${r.ltp != null ? num(r.ltp) : '–'}</td>
       <td class="n ${r.day > 0 ? 'ok' : r.day < 0 ? 'no' : ''}" data-l="Today">${r.day != null ? pct(r.day) : '–'}</td>
       <td data-l="Gap to breakout">${g}</td><td class="n" data-l="Volume">${r.volx != null ? r.volx.toFixed(1) + '×' : '–'}</td>
-      <td data-l="Status"><span class="tag ${cls}">${lbl}</span></td></tr>`;
+      <td data-l="Status"><span class="tag ${cls}">${lbl}</span></td></tr>${open ? `<tr class="detail"><td colspan="7">${detail(r)}</td></tr>` : ''}`;
   }).join('')}</tbody></table>`;
+  if (S.open) drawBig();
 }
+
+/* ---------- per-stock charts & trade plan ---------- */
+function mini(r) {
+  if (!r.L) return '';
+  const pts = r.L.rows.slice(-63).map(x => x.c).concat([r.ltp]);
+  const lo = Math.min(...pts), hi = Math.max(...pts), rg = (hi - lo) || 1;
+  const col = r.st === 'down' ? 'var(--dn)' : r.st === 'sig' || r.st === 'vol' ? 'var(--up)' : 'var(--mut)';
+  const d = pts.map((v, i) => `${(i / (pts.length - 1) * 96).toFixed(1)},${(28 - (v - lo) / rg * 26).toFixed(1)}`).join(' ');
+  const yh = (28 - (r.hh20 - lo) / rg * 26).toFixed(1);
+  return `<svg class="spk" viewBox="0 0 96 30" preserveAspectRatio="none" aria-hidden="true">${r.hh20 <= hi ? `<line x1="0" x2="96" y1="${yh}" y2="${yh}" stroke="#d9a800" stroke-width="1" stroke-dasharray="2 2"/>` : ''}<polyline points="${d}" fill="none" stroke="${col}" stroke-width="1.6"/></svg>`;
+}
+function planFor(r) {
+  const L = r.L, entry = (r.st === 'sig' || r.st === 'vol') ? r.ltp : Math.max(r.hh20, r.ltp);
+  const stop = entry - 3 * L.atr, risk1 = entry - stop, target = entry + 2 * risk1;
+  const qty = Math.max(0, Math.min(Math.floor(1000 / risk1), Math.floor(25000 / entry)));
+  return {entry, stop, target, qty, invest: qty * entry, loss: qty * risk1 + 0.0025 * qty * entry, gain: qty * (target - entry) - 0.0025 * qty * entry};
+}
+function detail(r) {
+  if (!r.L) return '<div class="empty">No price history for this stock yet.</div>';
+  const P = planFor(r);
+  const why = {
+    sig: `It meets all three rules right now. If it still does at 2:45 PM${S.marketUp === false ? ' and the market filter turns up (it is down today)' : ''}, the bot buys.`,
+    vol: `Price is above its 20-day high (₹${num(r.hh20)}), but volume is ${r.volx.toFixed(1)}× normal. It needs 1.5× by 2:45 PM.`,
+    near: `It needs to rise ${Math.max(r.gap, 0.1).toFixed(1)}% to ₹${num(r.hh20)} and close there on strong volume.`,
+    watch: `It is in an uptrend but ${r.gap.toFixed(1)}% below its breakout level of ₹${num(r.hh20)}.`,
+    down: `It is below its 50-day average (₹${num(r.ma50)}). The bot does not buy falling stocks until they recover.`,
+  }[r.st] || '';
+  const head = r.st === 'sig' || r.st === 'vol' ? 'If the bot buys today' : `If it breaks out at ₹${num(P.entry)}`;
+  return `<div class="dgrid"><div><div class="cfig"><svg id="big" role="img" aria-label="${esc(r.sym)} price chart"></svg></div>
+    <div class="legend"><span><i style="background:var(--ink)"></i>Price</span><span><i style="background:var(--blue)"></i>50-day average</span><span><i style="background:#d9a800"></i>20-day high (buy level)</span><span><i style="background:var(--up)"></i>Target</span><span><i style="background:var(--dn)"></i>Stop</span></div></div>
+    <div class="plan"><h4>${esc(r.sym)}: ${esc(STATUS[r.st][0])}</h4><p>${esc(why)}</p>
+    <h4>${esc(head)}</h4>
+    <p>Buy <b>${P.qty} shares</b> at about ₹${num(P.entry)} = <b>${inr(P.invest)}</b> (${(P.invest / 1000).toFixed(0)}% of the paper money).</p>
+    <div class="scn"><div><span>Rises to target ₹${num(P.target)}</span><b class="ok">+${inr(P.gain)}</b></div>
+    <div><span>Falls to stop ₹${num(P.stop)}</span><b class="no">−${inr(P.loss).replace('₹', '₹')}</b></div>
+    <div><span>Neither within 20 trading days</span><b style="white-space:normal;text-align:right">Sold at that day's price</b></div></div>
+    <p style="margin-top:10px;font-size:13px" class="muted">Amounts after estimated charges. Stop = 3 × average daily move (₹${num(r.L.atr)}).</p></div></div>`;
+}
+const bigRO = new ResizeObserver(() => drawBig());
+function drawBig() {
+  const svgB = document.getElementById('big'); if (!svgB || !S.open) return;
+  bigRO.disconnect(); bigRO.observe(svgB);
+  const r = evaluate().find(x => x.sym === S.open); if (!r || !r.L) return;
+  const W = svgB.clientWidth, H = svgB.clientHeight; if (!W) return;
+  const P = planFor(r), rows = r.L.rows, n = Math.min(63, rows.length);
+  const closes = rows.map(x => x.c), ma = closes.map((_, i) => i >= 49 ? closes.slice(i - 49, i + 1).reduce((a, b) => a + b, 0) / 50 : null);
+  const view = rows.slice(-n).map((x, k) => ({d: x.d, c: x.c, m: ma[rows.length - n + k]})).concat([{d: 'Now', c: r.ltp, m: r.ma50}]);
+  const vals = view.flatMap(v => [v.c, v.m]).filter(v => v != null).concat([P.stop, P.target, r.hh20]);
+  const lo = Math.min(...vals), hi = Math.max(...vals), rg = (hi - lo) || 1;
+  const small = W < 520, Rm = small ? 64 : 92, T = 10, B = 22, cw = W - Rm;
+  const x = i => i / (view.length - 1) * (cw - 8), y = v => T + (hi - v) / rg * (H - T - B);
+  const line = (k, col, w, dash) => `<polyline points="${view.map((v, i) => v[k] == null ? null : `${x(i).toFixed(1)},${y(v[k]).toFixed(1)}`).filter(Boolean).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-linejoin="round"/>`;
+  const levels = [[P.target, 'var(--up)', 'Target'], [r.hh20, '#d9a800', 'Buy level'], [P.stop, 'var(--dn)', 'Stop']]
+    .sort((a, b) => b[0] - a[0]);
+  let lastY = -99;
+  const lv = levels.map(([v, col, name]) => {
+    let ly = Math.max(y(v) + 4, lastY + 26); lastY = ly;
+    return `<line x1="0" x2="${cw}" y1="${y(v)}" y2="${y(v)}" stroke="${col}" stroke-width="1.4" stroke-dasharray="5 4"/>
+      <text x="${cw + 6}" y="${ly - 6}" font-size="11" fill="var(--mut)">${name}</text><text x="${cw + 6}" y="${ly + 7}" font-size="12" font-weight="700" fill="${col}">${esc(num(v, v >= 1000 ? 0 : 1))}</text>`;
+  }).join('');
+  svgB.innerHTML = `${lv}${line('m', 'var(--blue)', 1.6, '')}${line('c', 'var(--ink)', 2.2, '')}
+    <circle cx="${x(view.length - 1)}" cy="${y(r.ltp)}" r="4.5" fill="var(--ink)"/>
+    <text x="0" y="${H - 4}" font-size="11" fill="var(--mut)">${esc(view[0].d.slice(5))}</text><text x="${cw - 8}" y="${H - 4}" font-size="11" fill="var(--mut)" text-anchor="end">Now ${esc(num(r.ltp))}</text>`;
+}
+function toggle(sym) { S.open = S.open === sym ? null : sym; render(); }
+$('scan').addEventListener('click', e => { const t = e.target.closest('tr.row'); if (t) toggle(t.dataset.sym); });
+$('scan').addEventListener('keydown', e => { const t = e.target.closest('tr.row'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(t.dataset.sym); } });
 $('chips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { S.filter = b.dataset.f; render(); } });
 
 /* ---------- NIFTY sparkline ---------- */
