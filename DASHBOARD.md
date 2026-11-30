@@ -1,19 +1,25 @@
 # NSE AutoTrader · Paper dashboard
-_Updated 30 Nov 2026, 12:37 IST · Swing strategy · fake money_
+_Updated 30 Nov 2026, 14:14 IST · ₹20,000 paper money per bot_
 
-**Test run: scan skipped.** NIFTY 50 trend: 🟢 up
-
-| Total P&L | Booked | Open (unbooked) | Closed trades | Win rate | Open positions |
-|---|---|---|---|---|---|
-| **₹0** | ₹0 | ₹0 | 0 | – | 0/3 |
+| | 2:45 PM bot | All-day bot |
+|---|---|---|
+| Total P&L | ₹0 | −₹67 |
+| Booked | ₹0 | ₹0 |
+| Open (unbooked) | ₹0 | −₹67 |
+| Cash | ₹20,000 | ₹12,590 |
+| Closed trades | 0 | 0 |
+| Win rate | – | – |
+| Open positions | 0/3 | 3/3 |
+| Last run | –: Not run yet. | 30 Nov 14:14: Checked 50 stocks at 14:14: 3 new breakout(s). |
 
 ## Open positions
-_None_
-
-## Today's signals
-_None_
+| Bot | Stock | Qty | Bought | Now | Stop | Target | P&L |
+|---|---|---|---|---|---|---|---|
+| All-day bot | **HINDUNILVR** | 1 | 2172.50 | 2172.50 | 2029.74 | 2458.01 | −₹21 |
+| All-day bot | **SBILIFE** | 1 | 1880.80 | 1880.80 | 1744.02 | 2154.36 | −₹21 |
+| All-day bot | **BEL** | 8 | 419.60 | 419.55 | 396.35 | 466.10 | −₹25 |
 
 ## Closed trades
 _None yet_
 
-<sub>Rules: buy NIFTY 50 stocks breaking a 20-day high with high volume, only when NIFTY 50 is above its 50-day average. Stop 3× ATR, target 2R, max 20 days, ₹1,000 risk per trade. Prices from Yahoo Finance (may be delayed). P&L includes estimated charges. Not investment advice.</sub>
+<sub>Both bots trade NIFTY 50 stocks with ₹20,000 of paper money, at most 3 stocks and ₹6,500 per stock, risking about ₹200 per trade. They buy only while NIFTY 50 is above its 50-day average and the stock is above its own 50-day average. The 2:45 PM bot buys once a day, near the close, stocks that closed above their 20-day high on 1.5x volume. The all-day bot checks every 15 minutes (9:30 to 3:15) and buys the moment a stock first crosses its 20-day high. Both: stop 3x ATR, target 2x risk, sell after 20 trading days. Prices from Yahoo Finance (may be delayed). P&L includes estimated charges and the ₹16 DP fee per sale. Not investment advice.</sub>
