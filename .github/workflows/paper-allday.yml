@@ -3,6 +3,7 @@ name: All-day paper trading
 on:
   schedule:
     - cron: "*/15 4-9 * * 1-5"   # every 15 min, 09:30–15:15 IST, Mon–Fri
+    - cron: "5 11 * * 1-5"       # 16:35 IST: final check of stops/targets on the day's closing candle
   workflow_dispatch:
     inputs:
       no_scan:
