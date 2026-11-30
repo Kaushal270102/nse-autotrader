@@ -1,5 +1,5 @@
 # NSE AutoTrader · Paper dashboard
-_Updated 30 Nov 2026, 15:33 IST · ₹20,000 paper money per bot_
+_Updated 30 Nov 2026, 17:30 IST · ₹20,000 paper money per bot_
 
 | | 2:45 PM bot | All-day bot |
 |---|---|---|
@@ -10,7 +10,7 @@ _Updated 30 Nov 2026, 15:33 IST · ₹20,000 paper money per bot_
 | Closed trades | 0 | 0 |
 | Win rate | – | – |
 | Open positions | 1/3 | 3/3 |
-| Last run | 30 Nov 15:09: Scanned 50 stocks at 15:09: 1 signal(s). | 30 Nov 14:14: Checked 50 stocks at 14:14: 3 new breakout(s). |
+| Last run | 30 Nov 17:30: Scanned 50 stocks at 15:09: 1 signal(s). | 30 Nov 14:14: Checked 50 stocks at 14:14: 3 new breakout(s). |
 
 ## Open positions
 | Bot | Stock | Qty | Bought | Now | Stop | Target | P&L |
