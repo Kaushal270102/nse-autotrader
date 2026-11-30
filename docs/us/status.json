@@ -1,5 +1,5 @@
 {
- "updated": "30 Nov 15:30",
+ "updated": "30 Nov 15:45",
  "market": "us",
  "cur": "$",
  "capital": 216.71,
@@ -28,7 +28,7 @@
   {
    "name": "All-day bot",
    "booked": 0,
-   "last_run": "30 Nov 15:30",
+   "last_run": "30 Nov 15:45",
    "kpi": {
     "total": 0.0,
     "booked": 0,
@@ -39,7 +39,7 @@
     "max": 3,
     "cash": 216.71
    },
-   "note": "S&P 500 below its 50-day average: no buying today.",
+   "note": "Outside buying hours (09:45–15:45).",
    "closed": 0,
    "positions": []
   }
