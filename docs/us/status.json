@@ -10,7 +10,7 @@
   {
    "name": "Near-close bot",
    "booked": 0,
-   "last_run": "–",
+   "last_run": "30 Nov 15:45",
    "kpi": {
     "total": 0.0,
     "booked": 0,
@@ -21,7 +21,7 @@
     "max": 3,
     "cash": 216.71
    },
-   "note": "",
+   "note": "S&P 500 below its 50-day average: no buying today.",
    "closed": 0,
    "positions": []
   },
