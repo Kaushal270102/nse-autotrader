@@ -40,6 +40,7 @@ def download(symbols, period, interval):
         if d.empty:
             continue
         d = d.rename(columns=str.lower)[["open", "high", "low", "close", "volume"]]
+        d = d.dropna(subset=["close"])  # Yahoo sometimes adds an empty row for a day that hasn't traded yet
         d.index = d.index.tz_convert(TZ) if d.index.tz else d.index.tz_localize(TZ)
         out[s] = d
     return out

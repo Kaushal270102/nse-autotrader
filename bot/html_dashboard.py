@@ -53,7 +53,7 @@ details{margin-top:28px;color:var(--mut);font-size:14px}summary{cursor:pointer;f
 <main class="band">
   <h1 id="title"></h1>
   <div class="sub"><span class="pill">Paper · fake money</span><span id="upd"></span><span id="trend"></span></div>
-  <nav class="sub" style="margin-top:8px"><a href="../" style="color:var(--b2);font-weight:700">← Overview</a><a id="other" style="color:var(--b2);font-weight:700"></a><a href="control.html" id="ctl" style="color:var(--b2);font-weight:700">Control panel</a></nav>
+  <nav class="sub" style="margin-top:8px"><a href="../" style="color:var(--b2);font-weight:700">← Overview</a><a href="scanner.html" style="color:var(--b2);font-weight:700">Stock scanner</a><a id="other" style="color:var(--b2);font-weight:700"></a><a href="control.html" id="ctl" style="color:var(--b2);font-weight:700">Control panel</a></nav>
   <section class="bots" id="bots"></section>
   <div class="figbox"><div class="figcap" id="cap"></div><div class="fig"><svg id="chart" role="img" aria-label="P&L of both bots over time"></svg></div></div>
   <h2>Open positions</h2><div id="open"></div>
@@ -195,7 +195,7 @@ $('mk').innerHTML = D.markets.map(m => {
     <div class="tot"><div class="sub">Each bot has ${fmt(m.capital, m.cur)}${m.cur === '$' ? ` (≈ ₹${Math.round(m.capital * D.fx).toLocaleString('en-IN')})` : ''}</div><div class="v ${cls(tot)}">${fmt(tot, m.cur)}${m.cur === '$' ? ` <span class="sub">≈ ${fmt(toInr(tot, '$'), '₹')}</span>` : ''}</div></div>
     ${bots}
     <div class="pos">${pos.length ? pos.map(p => `<div><span><b>${esc(p.sym)}</b> ×${esc(+Number(p.qty).toFixed(4))} · ${esc(p.bot.replace(' bot', ''))}</span><span class="sub">bought ${esc(p.entry)} · stop ${esc(p.stop)} · target ${esc(p.target)}</span></div>`).join('') : '<span class="sub">No open positions.</span>'}</div>
-    <div class="ft"><a class="lnk" href="${esc(m.link)}">Open ${esc(m.name)} dashboard →</a> <span class="sub">· updated ${esc(m.updated)}</span></div></div>`;
+    <div class="ft"><a class="lnk" href="${esc(m.link)}">${esc(m.name)} dashboard →</a> · <a class="lnk" href="${esc(m.link)}scanner.html">Stock scanner →</a> <span class="sub">· updated ${esc(m.updated)}</span></div></div>`;
 }).join('');
 $('total').textContent = fmt(grand, '₹'); $('total').className = 'big';
 $('split').textContent = parts.join(' · ');

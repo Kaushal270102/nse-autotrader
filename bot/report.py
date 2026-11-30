@@ -161,6 +161,11 @@ def write_reports(cfg, now=None, trend=None, m=None):
            [f"| {t['bot']} | {t['date']} | **{t['sym']}** | {t['entry']:.2f} | {t['exit']:.2f} | {t['reason']} | {f(t['pnl'])} |" for t in closed_rows[:30]]) if closed_rows else ["_None yet_"]
     md.append(f"\n<sub>{data['rules']}</sub>")
     out["md"].write_text("\n".join(md) + "\n")
+    try:  # stock analysis page; never let it break the bots
+        from .scanner import build
+        build(m, cfg, now)
+    except Exception as e:
+        print("scanner page failed:", e)
     write_hub()
     return data
 
