@@ -105,7 +105,7 @@ details{margin-top:28px;color:var(--mut);font-size:14px}summary{cursor:pointer;f
   <div class="money">
     <div class="m"><span>Zerodha: available to trade</span><b id="avail">–</b></div>
     <div class="m"><span>Zerodha: used in trades</span><b id="used">–</b></div>
-    <div class="m"><span>Bot's paper money</span><b>₹1,00,000</b></div>
+    <div class="m"><span>Bot's paper money (starting)</span><b>₹1,00,000</b><a href="https://github.com/Kaushal270102/nse-autotrader/blob/main/DASHBOARD.md" target="_blank" rel="noopener" style="font-size:13px;color:var(--blue)">See paper trades and P&amp;L</a></div>
   </div>
   <div class="alert" id="moneyalert" hidden></div>
   <div class="actions">
@@ -190,8 +190,10 @@ function levelsFrom(rows, today) {
   const done = rows.filter(r => String(r.date).slice(0, 10) < today);
   if (done.length < 50) return null;
   const last20 = done.slice(-20), last49 = done.slice(-49);
-  const atr = (() => { const t = done.slice(-15); let s = 0; for (let i = 1; i < t.length; i++) s += Math.max(t[i].high - t[i].low, Math.abs(t[i].high - t[i - 1].close), Math.abs(t[i].low - t[i - 1].close)); return s / (t.length - 1); })();
-  return {hh20: Math.max(...last20.map(r => r.high)), sum49: last49.reduce((a, r) => a + r.close, 0), vavg: last20.reduce((a, r) => a + r.volume, 0) / 20, atr,
+  const t = done.slice(-14), trs = [];
+  for (let i = 1; i < t.length; i++) trs.push(Math.max(t[i].high - t[i].low, Math.abs(t[i].high - t[i - 1].close), Math.abs(t[i].low - t[i - 1].close)));
+  const atr = trs.reduce((a, b) => a + b, 0) / trs.length, lastClose = done[done.length - 1].close;
+  return {trs, lastClose, hh20: Math.max(...last20.map(r => r.high)), sum49: last49.reduce((a, r) => a + r.close, 0), vavg: last20.reduce((a, r) => a + r.volume, 0) / 20, atr,
     rows: done.map(r => ({d: String(r.date).slice(0, 10), c: r.close, h: r.high, l: r.low}))};
 }
 
@@ -209,7 +211,10 @@ function evaluate() {
     if (ltp <= ma50) st = 'down';
     else if (ltp > L.hh20) st = volx >= 1.5 ? 'sig' : 'vol';
     else if (gap <= 2) st = 'near';
-    return {sym, ltp, day, st, gap, volx, hh20: L.hh20, ma50, L};
+    const o = d.ohlc || {}, hi = Math.max(o.high || ltp, ltp), lo = Math.min(o.low || ltp, ltp);
+    const trToday = Math.max(hi - lo, Math.abs(hi - L.lastClose), Math.abs(lo - L.lastClose));
+    const atrNow = (L.trs.reduce((a, b) => a + b, 0) + trToday) / (L.trs.length + 1);
+    return {sym, ltp, day, st, gap, volx, hh20: L.hh20, ma50, L, atr: atrNow};
   });
 }
 function render() {
@@ -270,7 +275,7 @@ function mini(r) {
 }
 function planFor(r) {
   const L = r.L, entry = (r.st === 'sig' || r.st === 'vol') ? r.ltp : Math.max(r.hh20, r.ltp);
-  const stop = entry - 3 * L.atr, risk1 = entry - stop, target = entry + 2 * risk1;
+  const stop = entry - 3 * r.atr, risk1 = entry - stop, target = entry + 2 * risk1;
   const qty = Math.max(0, Math.min(Math.floor(1000 / risk1), Math.floor(25000 / entry)));
   return {entry, stop, target, qty, invest: qty * entry, loss: qty * risk1 + 0.0025 * qty * entry, gain: qty * (target - entry) - 0.0025 * qty * entry};
 }
@@ -293,7 +298,7 @@ function detail(r) {
     <div class="scn"><div><span>Rises to target ₹${num(P.target)}</span><b class="ok">+${inr(P.gain)}</b></div>
     <div><span>Falls to stop ₹${num(P.stop)}</span><b class="no">−${inr(P.loss).replace('₹', '₹')}</b></div>
     <div><span>Neither within 20 trading days</span><b style="white-space:normal;text-align:right">Sold at that day's price</b></div></div>
-    <p style="margin-top:10px;font-size:13px" class="muted">Amounts after estimated charges. Stop = 3 × average daily move (₹${num(r.L.atr)}).</p></div></div>`;
+    <p style="margin-top:10px;font-size:13px" class="muted">Amounts after estimated charges. Stop = 3 × average daily move (₹${num(r.atr)}).</p></div></div>`;
 }
 const bigRO = new ResizeObserver(() => drawBig());
 function drawBig() {
