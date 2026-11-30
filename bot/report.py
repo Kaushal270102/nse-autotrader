@@ -1,21 +1,27 @@
-"""Shared paper-trading helpers and the combined report (DASHBOARD.md + docs/index.html) for both bots."""
+"""Shared paper-trading helpers and the per-market report (dashboard HTML + markdown + widget JSON)."""
+import json
 import os
 from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 
-from .config import IST, ROOT
+from .config import ROOT
 from .db import DB
 
 PAPER = Path(os.environ.get("PAPER_DIR", ROOT / "paper"))
-BOTS = [("close", "2:45 PM bot", "trader.db"), ("allday", "All-day bot", "allday.db")]
 
-# Realistic backtest, Dec 2023 – Nov 2026, ₹20,000, ₹200 risk, max 3 stocks, all charges incl. ₹16 DP fee
-BACKTEST = [
-    {"name": "2:45 PM bot", "trades": 90, "win": "46%", "pnl": -1637, "peryr": "−2.7%"},
-    {"name": "All-day bot", "trades": 105, "win": "42%", "pnl": -394, "peryr": "−0.7%"},
-]
+# Realistic portfolio backtests (max 3 stocks, 1% risk per trade, all charges)
+BACKTEST = {
+    "in": {"period": "Dec 2023 – Nov 2026, ₹20,000", "rows": [
+        {"name": "2:45 PM bot", "trades": 90, "win": "46%", "pnl": -1637, "peryr": "−2.7%"},
+        {"name": "All-day bot", "trades": 105, "win": "42%", "pnl": -394, "peryr": "−0.7%"}],
+        "warn": "With this money, both bots <b>lost money</b> in the 3-year backtest, mainly because the ₹16 fee on every sale eats small profits. Treat this as practice, not income."},
+    "us": {"period": "Sep 2023 – Nov 2026, $250", "rows": [
+        {"name": "Near-close bot", "trades": 110, "win": "59%", "pnl": 81, "peryr": "+10.9%"},
+        {"name": "All-day bot", "trades": 116, "win": "49%", "pnl": 11, "peryr": "+1.5%"}],
+        "warn": "The near-close bot did better in the US (no per-trade fees, fractional shares), but still less than simply holding the S&amp;P 500 (+18%/yr), and the test used today's biggest companies, which flatters it."},
+}
 
 
 def pnl_of(t, px, cfg):
@@ -29,14 +35,14 @@ def open_db(file):
     return DB(PAPER / file)
 
 
-def last_prices(symbols):
+def last_prices(symbols, suffix=".NS"):
     if not symbols:
         return {}
     import yfinance as yf
     out = {}
     for s in set(symbols):
         try:
-            h = yf.Ticker(s + ".NS").history(period="5d", interval="1d")
+            h = yf.Ticker(s + suffix).history(period="5d", interval="1d")
             if not h.empty:
                 out[s] = float(h["Close"].iloc[-1])
         except Exception:
@@ -44,18 +50,28 @@ def last_prices(symbols):
     return out
 
 
-def inr(x):
-    return f"₹{x:,.0f}" if x >= 0 else f"−₹{abs(x):,.0f}"
+def money(x, cur="₹"):
+    dec = 2 if cur == "$" else 0
+    s = f"{cur}{abs(x):,.{dec}f}"
+    return s if x >= 0 else "−" + s
 
 
-def write_reports(cfg, now=None, trend=None):
+inr = money  # backwards compatible name
+
+
+def write_reports(cfg, now=None, trend=None, m=None):
     from .html_dashboard import render
-    now = now or datetime.now(IST)
+    if m is None:
+        from .markets import market_cfg
+        m, cfg = market_cfg(cfg, "in")
+    cur = m["cur"]
+    now = now or datetime.now(m["zone"])
     today = now.date().isoformat()
     c = cfg["swing"]
-    dbs = {k: (name, open_db(f)) for k, name, f in BOTS}
+    names = {"close": m["close_label"], "allday": "All-day bot"}
+    dbs = {k: (names[k], open_db(f)) for k, f in m["files"].items()}
     all_open = {k: db.open_trades("swing") for k, (n, db) in dbs.items()}
-    prices = last_prices([t["symbol"] for ts in all_open.values() for t in ts])
+    prices = last_prices([t["symbol"] for ts in all_open.values() for t in ts], m["suffix"])
 
     bots, open_rows, sig_rows, closed_rows, curves = [], [], [], [], {}
     for k, (name, db) in dbs.items():
@@ -83,59 +99,65 @@ def write_reports(cfg, now=None, trend=None):
         cum, curve = 0.0, []
         for t in sorted(closed, key=lambda r: r["exit_ts"]):
             cum += t["pnl"]
-            curve.append([t["exit_ts"][:10], round(cum)])
+            curve.append([t["exit_ts"][:10], round(cum, 2)])
             closed_rows.append({"bot": name, "date": t["exit_ts"][:10], "sym": t["symbol"], "entry": t["entry"],
                                 "exit": t["exit"], "reason": t["exit_reason"], "pnl": t["pnl"]})
         curves[name] = curve
     closed_rows.sort(key=lambda r: r["date"], reverse=True)
 
     a, b = bots
-    lead = ("Both bots are level" if round(a["kpi"]["total"]) == round(b["kpi"]["total"])
+    lead = ("Both bots are level" if round(a["kpi"]["total"], 2) == round(b["kpi"]["total"], 2)
             else f"{a['name'] if a['kpi']['total'] > b['kpi']['total'] else b['name']} is ahead")
     n_tr = sum(x["kpi"]["closed"] + x["kpi"]["positions"] for x in bots)
-    title = (f"{lead}: {inr(a['kpi']['total'])} vs {inr(b['kpi']['total'])}" if n_tr
-             else "No paper trades yet. Both bots are watching the market.")
+    title = (f"{m['name']}: {lead}, {money(a['kpi']['total'], cur)} vs {money(b['kpi']['total'], cur)}" if n_tr
+             else f"{m['name']}: no paper trades yet. Both bots are watching the market.")
+    tzname = "IST" if m["key"] == "in" else "US Eastern"
+    per_stock = cfg["capital"] * cfg["limits"]["max_capital_per_trade_pct"] / 100
+    bt = BACKTEST[m["key"]]
     data = {
-        "title": title, "updated": f"{now:%d %b %Y, %H:%M} IST", "trend": trend, "capital": cfg["capital"],
-        "risk": c["risk_per_trade"], "bots": bots, "open": open_rows, "signals": sig_rows,
-        "closed": closed_rows[:60], "curves": curves, "bt": BACKTEST,
-        "rules": (f"Both bots trade NIFTY 50 stocks with ₹{cfg['capital']:,} of paper money, at most "
-                  f"{c['max_open_positions']} stocks and ₹{cfg['capital']*cfg['limits']['max_capital_per_trade_pct']/100:,.0f} per stock, "
-                  f"risking about ₹{c['risk_per_trade']} per trade. They buy only while NIFTY 50 is above its 50-day average and the stock "
-                  "is above its own 50-day average. The 2:45 PM bot buys once a day, near the close, stocks that closed above their "
-                  "20-day high on 1.5x volume. The all-day bot checks every 15 minutes (9:30 to 3:15) and buys the moment a stock first "
-                  f"crosses its 20-day high. Both: stop 3x ATR, target 2x risk, sell after {c['max_hold_days']} trading days. "
-                  "Prices from Yahoo Finance (may be delayed). P&L includes estimated charges and the ₹16 DP fee per sale. Not investment advice."),
+        "market": m["key"], "market_name": m["name"], "cur": cur, "other": "us/" if m["key"] == "in" else "../",
+        "other_name": "US market" if m["key"] == "in" else "India market",
+        "title": title, "updated": f"{now:%d %b %Y, %H:%M} {tzname}", "trend": trend, "index_name": m["index_name"],
+        "capital": cfg["capital"], "risk": c["risk_per_trade"], "bots": bots, "open": open_rows, "signals": sig_rows,
+        "closed": closed_rows[:60], "curves": curves, "bt": bt["rows"], "bt_period": bt["period"], "bt_warn": bt["warn"],
+        "rules": (f"Both bots trade {len(cfg['symbols'])} {m['name']} stocks with {money(cfg['capital'], cur)} of paper money, at most "
+                  f"{c['max_open_positions']} stocks and {money(per_stock, cur)} per stock, risking about {money(c['risk_per_trade'], cur)} "
+                  f"per trade. They buy only while the {m['index_name']} is above its 50-day average and the stock is above its own "
+                  f"50-day average. The {m['close_label'].lower()} buys once a day near the close ({m['close_scan']}), stocks closing above "
+                  f"their 20-day high on 1.5x volume. The all-day bot checks every 15 minutes ({m['allday_from']} to {m['allday_until']}) "
+                  f"and buys the moment a stock first crosses its 20-day high. Both: stop 3x ATR, target 2x risk, sell after "
+                  f"{c['max_hold_days']} trading days. Times are {tzname}. Prices from Yahoo Finance (may be delayed). "
+                  f"{m['fees_note']} Not investment advice."),
     }
-    (ROOT / "docs").mkdir(exist_ok=True)
-    (ROOT / "docs" / "index.html").write_text(render(data))
+    out = {k: ROOT / v for k, v in m["out"].items()}
+    out["html"].parent.mkdir(parents=True, exist_ok=True)
+    out["html"].write_text(render(data))
 
-    # small file for the iPhone widget (positions + booked P&L; the widget adds live prices itself)
-    import json
-    status = {"updated": f"{now:%d %b %H:%M}", "capital": cfg["capital"], "pct": cfg["costs_pct"]["swing"],
-              "flat": cfg.get("costs_flat_per_trade", 0), "bots": []}
+    status = {"updated": f"{now:%d %b %H:%M}", "market": m["key"], "cur": cur, "capital": cfg["capital"],
+              "pct": cfg["costs_pct"]["swing"], "flat": cfg.get("costs_flat_per_trade", 0), "suffix": m["suffix"], "bots": []}
     for k, (name, db) in dbs.items():
         status["bots"].append({
             "name": name, "booked": round(db.realized_pnl(""), 2), "last_run": db.get("last_run", "–"),
             "note": db.get("last_note", ""), "closed": len(db.rows("SELECT id FROM trades WHERE status='closed'")),
             "positions": [{"sym": t["symbol"], "qty": t["qty"], "entry": round(t["entry"], 2), "stop": round(t["stop"], 2),
                            "target": round(t["target"], 2)} for t in all_open[k]]})
-    (ROOT / "docs" / "status.json").write_text(json.dumps(status, indent=1, ensure_ascii=False))
+    out["json"].write_text(json.dumps(status, indent=1, ensure_ascii=False))
 
-    md = [f"# NSE AutoTrader · Paper dashboard", f"_Updated {now:%d %b %Y, %H:%M} IST · ₹{cfg['capital']:,} paper money per bot_\n",
+    f = lambda x: money(x, cur)
+    md = [f"# AutoTrader · {m['name']} paper dashboard", f"_Updated {data['updated']} · {f(cfg['capital'])} paper money per bot_\n",
           "| | " + " | ".join(x["name"] for x in bots) + " |", "|---|---|---|"]
     for lbl, key in [("Total P&L", "total"), ("Booked", "booked"), ("Open (unbooked)", "open"), ("Cash", "cash")]:
-        md.append(f"| {lbl} | " + " | ".join(inr(x["kpi"][key]) for x in bots) + " |")
+        md.append(f"| {lbl} | " + " | ".join(f(x["kpi"][key]) for x in bots) + " |")
     md.append("| Closed trades | " + " | ".join(str(x["kpi"]["closed"]) for x in bots) + " |")
     md.append("| Win rate | " + " | ".join(x["kpi"]["winrate"] for x in bots) + " |")
     md.append("| Open positions | " + " | ".join(f"{x['kpi']['positions']}/{x['kpi']['max']}" for x in bots) + " |")
     md.append("| Last run | " + " | ".join(f"{x['ran']}: {x['note']}" for x in bots) + " |\n")
     md.append("## Open positions")
     md += (["| Bot | Stock | Qty | Bought | Now | Stop | Target | P&L |", "|---|---|---|---|---|---|---|---|"] +
-           [f"| {o['bot']} | **{o['sym']}** | {o['qty']} | {o['entry']:.2f} | {o['ltp']:.2f} | {o['stop']:.2f} | {o['target']:.2f} | {inr(o['pnl'])} |" for o in open_rows]) if open_rows else ["_None_"]
+           [f"| {o['bot']} | **{o['sym']}** | {o['qty']:g} | {o['entry']:.2f} | {o['ltp']:.2f} | {o['stop']:.2f} | {o['target']:.2f} | {f(o['pnl'])} |" for o in open_rows]) if open_rows else ["_None_"]
     md.append("\n## Closed trades")
     md += (["| Bot | Closed | Stock | Bought | Sold | Reason | P&L |", "|---|---|---|---|---|---|---|"] +
-           [f"| {t['bot']} | {t['date']} | **{t['sym']}** | {t['entry']:.2f} | {t['exit']:.2f} | {t['reason']} | {inr(t['pnl'])} |" for t in closed_rows[:30]]) if closed_rows else ["_None yet_"]
+           [f"| {t['bot']} | {t['date']} | **{t['sym']}** | {t['entry']:.2f} | {t['exit']:.2f} | {t['reason']} | {f(t['pnl'])} |" for t in closed_rows[:30]]) if closed_rows else ["_None yet_"]
     md.append(f"\n<sub>{data['rules']}</sub>")
-    (ROOT / "DASHBOARD.md").write_text("\n".join(md) + "\n")
+    out["md"].write_text("\n".join(md) + "\n")
     return data

@@ -3,7 +3,7 @@ import json
 
 TEMPLATE = r"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NSE AutoTrader Paper</title>
+<title>AutoTrader Paper</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -53,14 +53,15 @@ details{margin-top:28px;color:var(--mut);font-size:14px}summary{cursor:pointer;f
 <main class="band">
   <h1 id="title"></h1>
   <div class="sub"><span class="pill">Paper · fake money</span><span id="upd"></span><span id="trend"></span></div>
+  <nav class="sub" style="margin-top:8px"><a id="other" style="color:var(--b2);font-weight:700"></a><a href="control.html" id="ctl" style="color:var(--b2);font-weight:700">Control panel</a></nav>
   <section class="bots" id="bots"></section>
   <div class="figbox"><div class="figcap" id="cap"></div><div class="fig"><svg id="chart" role="img" aria-label="P&L of both bots over time"></svg></div></div>
   <h2>Open positions</h2><div id="open"></div>
   <h2>Today's signals</h2><div id="sig"></div>
   <h2>Closed trades</h2><div id="closed"></div>
-  <h2>What the backtest said</h2>
+  <h2>What the backtest said <span id="btp" style="font-size:14px;color:var(--mut);font-weight:600"></span></h2>
   <div class="bt" id="bt"></div>
-  <div class="warn">With this money, both bots <b>lost money</b> in the 3-year backtest (Dec 2023 – Nov 2026), mainly because the ₹16 fee on every sale eats small profits. Treat this as practice, not income.</div>
+  <div class="warn" id="btw"></div>
   <details><summary>Rules both bots follow</summary><p id="rules"></p></details>
 </main>
 <script>
@@ -68,7 +69,8 @@ details{margin-top:28px;color:var(--mut);font-size:14px}summary{cursor:pointer;f
 const D = __DATA__;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const inr = v => (v < 0 ? '−₹' : '₹') + Math.abs(Math.round(v)).toLocaleString('en-IN');
+const CUR = D.cur || '₹', DEC = CUR === '$' ? 2 : 0;
+const inr = v => (v < 0 ? '−' : '') + CUR + Math.abs(v).toLocaleString(CUR === '$' ? 'en-US' : 'en-IN', {minimumFractionDigits: DEC, maximumFractionDigits: DEC});
 const cls = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
 const px = v => Number(v).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const COL = ['var(--ink)', 'var(--b2)'];
@@ -76,7 +78,10 @@ const tag = name => `<span class="tag ${name === D.bots[0].name ? 'tA' : 'tB'}">
 
 $('title').textContent = D.title;
 $('upd').textContent = 'Updated ' + D.updated;
-$('trend').textContent = D.trend == null ? '' : 'NIFTY 50 trend: ' + (D.trend ? 'up (buying allowed)' : 'down (no new buys)');
+$('trend').textContent = D.trend == null ? '' : (D.index_name || 'Index') + ' trend: ' + (D.trend ? 'up (buying allowed)' : 'down (no new buys)');
+$('other').href = D.other; $('other').textContent = '→ ' + D.other_name;
+$('ctl').href = D.market === 'us' ? '../control.html' : 'control.html';
+$('btp').textContent = D.bt_period || ''; $('btw').innerHTML = D.bt_warn || '';
 $('rules').textContent = D.rules;
 const lead = Math.round(D.bots[0].kpi.total) === Math.round(D.bots[1].kpi.total) ? -1 : D.bots[0].kpi.total > D.bots[1].kpi.total ? 0 : 1;
 $('bots').innerHTML = D.bots.map((b, i) => `<div class="bot ${i === lead ? 'lead' : ''}"><div class="top">
@@ -89,10 +94,10 @@ const table = (cols, rows, empty) => rows.length
   ? `<table class="stack"><thead><tr>${cols.map(c => `<th class="${c[1] || ''}">${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`
   : `<div class="empty">${esc(empty)}</div>`;
 $('open').innerHTML = table([['Bot'], ['Stock'], ['Qty', 'n'], ['Invested', 'n'], ['Bought', 'n'], ['Now', 'n'], ['Stop', 'n'], ['Target', 'n'], ['Days', 'n'], ['P&L', 'n']],
-  D.open.map(t => `<tr><td>${tag(t.bot)}</td><td><b>${esc(t.sym)}</b></td><td class="n">${esc(t.qty)}</td><td class="n">${inr(t.invest)}</td><td class="n">${px(t.entry)}</td><td class="n">${px(t.ltp)}</td><td class="n">${px(t.stop)}</td><td class="n">${px(t.target)}</td><td class="n">${esc(t.days)}/${esc(t.max_days)}</td><td class="n ${cls(t.pnl)}"><b>${inr(t.pnl)}</b></td></tr>`),
+  D.open.map(t => `<tr><td>${tag(t.bot)}</td><td><b>${esc(t.sym)}</b></td><td class="n">${esc(+Number(t.qty).toFixed(4))}</td><td class="n">${inr(t.invest)}</td><td class="n">${px(t.entry)}</td><td class="n">${px(t.ltp)}</td><td class="n">${px(t.stop)}</td><td class="n">${px(t.target)}</td><td class="n">${esc(t.days)}/${esc(t.max_days)}</td><td class="n ${cls(t.pnl)}"><b>${inr(t.pnl)}</b></td></tr>`),
   'No open positions.');
 $('sig').innerHTML = table([['Bot'], ['Time'], ['Stock'], ['Price', 'n'], ['Qty', 'n'], ['Result'], ['Why']],
-  D.signals.map(s => `<tr><td>${tag(s.bot)}</td><td>${esc(s.time)}</td><td><b>${esc(s.sym)}</b></td><td class="n">${px(s.price)}</td><td class="n">${esc(s.qty)}</td><td class="${s.status === 'TAKEN' ? 'up' : ''}"><b>${s.status === 'TAKEN' ? 'Bought' : 'Skipped'}</b></td><td>${esc(s.why)}</td></tr>`),
+  D.signals.map(s => `<tr><td>${tag(s.bot)}</td><td>${esc(s.time)}</td><td><b>${esc(s.sym)}</b></td><td class="n">${px(s.price)}</td><td class="n">${esc(+Number(s.qty).toFixed(4))}</td><td class="${s.status === 'TAKEN' ? 'up' : ''}"><b>${s.status === 'TAKEN' ? 'Bought' : 'Skipped'}</b></td><td>${esc(s.why)}</td></tr>`),
   'No signals yet today.');
 $('closed').innerHTML = table([['Bot'], ['Closed'], ['Stock'], ['Bought', 'n'], ['Sold', 'n'], ['Reason'], ['P&L', 'n']],
   D.closed.map(t => `<tr><td>${tag(t.bot)}</td><td>${esc(t.date)}</td><td><b>${esc(t.sym)}</b></td><td class="n">${px(t.entry)}</td><td class="n">${px(t.exit)}</td><td>${esc(t.reason)}</td><td class="n ${cls(t.pnl)}"><b>${inr(t.pnl)}</b></td></tr>`),
@@ -106,7 +111,7 @@ $('cap').innerHTML = has ? names.map((n, i) => `<span><i style="background:${COL
 const svg = $('chart');
 const draw = () => {
   const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
-  if (!has) { svg.innerHTML = `<line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 6"/><text x="${W / 2}" y="${H / 2 - 12}" text-anchor="middle" font-size="14" fill="var(--mut)">₹0, waiting for first closed trades</text>`; return; }
+  if (!has) { svg.innerHTML = `<line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 6"/><text x="${W / 2}" y="${H / 2 - 12}" text-anchor="middle" font-size="14" fill="var(--mut)">${esc(inr(0))}, waiting for first closed trades</text>`; return; }
   const dates = [...new Set(series.flat().map(p => p[0]))].sort();
   const vals = series.flat().map(p => p[1]).concat([0]);
   const lo = Math.min(...vals), hi = Math.max(...vals), rg = (hi - lo) || 1, small = W < 520, L = small ? 8 : 62, R = 12, T = 12, B = 24;

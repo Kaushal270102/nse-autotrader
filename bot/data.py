@@ -62,19 +62,20 @@ class KiteData:
 class YahooData:
     """Free, delayed data from Yahoo Finance. Fine for paper trading and backtests."""
 
-    def __init__(self):
+    def __init__(self, suffix=".NS", index="^NSEI", tz=IST):
         import yfinance as yf
-        self.yf = yf
+        self.yf, self.suffix, self.index, self.tz = yf, suffix, index, tz
 
     def tick_size(self, symbol):
         return 0.05
 
-    def _get(self, symbol, interval, period, suffix=".NS"):
-        df = self.yf.Ticker(symbol + suffix).history(period=period, interval=interval, auto_adjust=False)
+    def _get(self, symbol, interval, period, suffix=None):
+        sfx = self.suffix if suffix is None else suffix
+        df = self.yf.Ticker(symbol + sfx).history(period=period, interval=interval, auto_adjust=False)
         if df is None or df.empty:
             return None
         df = df.rename(columns=str.lower)[["open", "high", "low", "close", "volume"]]
-        df.index = df.index.tz_convert(IST) if df.index.tz else df.index.tz_localize(IST)
+        df.index = df.index.tz_convert(self.tz) if df.index.tz else df.index.tz_localize(self.tz)
         return df
 
     def intraday(self, symbol, days=7):
@@ -84,7 +85,7 @@ class YahooData:
         return self._get(symbol, "1d", f"{days}d")
 
     def index_daily(self, days=400):
-        return self._get("^NSEI", "1d", f"{days}d", suffix="")
+        return self._get(self.index, "1d", f"{days}d", suffix="")
 
     def ltp(self, symbols):
         out = {}

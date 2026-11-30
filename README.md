@@ -12,13 +12,16 @@ A fully automatic trading bot for NSE stocks on Zerodha, with a web dashboard.
 ---
 
 ## Free paper trading on GitHub (no server)
-Two paper bots run on GitHub's computers, each with **₹20,000** of fake money. No setup or cost.
-- **2:45 PM bot** (`paper_daily.py`): runs once a day around 2:45 PM. It buys stocks that close above their 20-day high on 1.5× volume.
-- **All-day bot** (`paper_allday.py`): runs every 15 minutes from 9:30 to 3:15. It buys the moment a stock first crosses its 20-day high.
-- Both follow the same rules: at most 3 stocks and ₹6,500 per stock, about ₹200 risk per trade, a stop at 3× ATR, a target of 2R, and a sale after 20 days. Charges include the ₹16 DP fee on every sale.
-- Results go to **[DASHBOARD.md](DASHBOARD.md)** and `docs/index.html`, with both bots side by side.
+Four paper bots run on GitHub, two per market:
 
-Backtest at ₹20,000 (Dec 2023 – Nov 2026, realistic portfolio): the 2:45 PM bot made −₹1,637 and the all-day bot −₹394. **Practice only.**
+| Market | Money | Near-close bot | All-day bot | Dashboard |
+|---|---|---|---|---|
+| India (NIFTY 50) | ₹20,000 each | 2:45 PM IST | every 15 min, 9:30–3:15 IST | `docs/index.html`, DASHBOARD.md |
+| US (100 large caps) | $250 each, fractional shares | 3:40 PM New York | every 15 min, 9:45–3:40 New York | `docs/us/index.html`, DASHBOARD_US.md |
+
+- A single **market-day** job per market (`market_day.py`, workflows `market-day.yml` and `market-day-us.yml`) runs both bots for the whole session. It starts at most once a day.
+- **Control panel** (`docs/control.html`): buttons to start any bot by hand. It needs a fine-grained GitHub token with *Actions: Read and write*, stored only in your browser.
+- Backtests (realistic, max 3 stocks): India ₹20k: −₹1,637 / −₹394 over 3 years. US $250: +10.9%/yr near-close, +1.5%/yr all-day (the S&P 500 itself made +18%/yr). **Practice only.**
 
 Live trading still needs the server below. SEBI requires a static IP for API orders.
 

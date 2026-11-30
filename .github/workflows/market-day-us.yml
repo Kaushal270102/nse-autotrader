@@ -1,0 +1,42 @@
+name: Market day US (both paper bots)
+
+on:
+  schedule:
+    # 09:50 New York time; two lines each because US daylight saving shifts UTC by an hour.
+    - cron: "50 13 * * 1-5"   # 09:50 EDT (Mar–Nov)
+    - cron: "50 14 * * 1-5"   # 09:50 EST (Nov–Mar)
+    - cron: "5 14 * * 1-5"    # 10:05 EDT backup
+    - cron: "5 15 * * 1-5"    # 10:05 EST backup
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Start again even if today's run already started"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: market-day-us
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run both bots all day
+        env:
+          MARKET: us
+          FORCE: ${{ inputs.force }}
+        run: |
+          git config user.name "paper-trader-bot"
+          git config user.email "actions@users.noreply.github.com"
+          python market_day.py

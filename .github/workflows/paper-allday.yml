@@ -1,9 +1,14 @@
-name: All-day paper trading
+name: Run all-day bot now
 
 on:
   # Started automatically by market-day.yml. This one is for manual runs only.
   workflow_dispatch:
     inputs:
+      market:
+        description: "Which market"
+        type: choice
+        options: [in, us]
+        default: in
       no_scan:
         description: "Test run: update dashboard only, don't buy"
         type: boolean
@@ -13,7 +18,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: market-day
+  group: manual-${{ inputs.market || 'in' }}
   cancel-in-progress: false
 
 jobs:
@@ -29,12 +34,13 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python paper_allday.py
         env:
+          MARKET: ${{ inputs.market || 'in' }}
           NO_SCAN: ${{ inputs.no_scan }}
       - name: Save results
         run: |
           git config user.name "paper-trader-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add DASHBOARD.md docs/index.html docs/status.json paper/allday.db
+          git add DASHBOARD*.md docs/ paper/
           git diff --cached --quiet && exit 0
           git commit -m "All-day bot update $(TZ=Asia/Kolkata date '+%d %b %H:%M')"
           for i in 1 2 3; do git pull --rebase -X theirs -q && git push && break; sleep 5; done

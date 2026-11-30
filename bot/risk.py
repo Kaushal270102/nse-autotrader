@@ -2,13 +2,17 @@
 import math
 
 
-def position_size(entry, stop, risk_amount, capital, max_pct):
+def position_size(entry, stop, risk_amount, capital, max_pct, fractional=False):
     risk_per_share = abs(entry - stop)
     if risk_per_share <= 0 or entry <= 0:
         return 0
-    by_risk = math.floor(risk_amount / risk_per_share)
-    by_capital = math.floor(capital * max_pct / 100 / entry)
-    return max(0, min(by_risk, by_capital))
+    by_risk = risk_amount / risk_per_share
+    by_capital = capital * max_pct / 100 / entry
+    q = min(by_risk, by_capital)
+    if fractional:  # e.g. US brokers sell fractions of a share
+        q = math.floor(q * 10000) / 10000
+        return q if q * entry >= 1 else 0
+    return max(0, math.floor(q))
 
 
 def check(sig, qty, cfg, db, day, now_t, day_pnl):
@@ -18,7 +22,7 @@ def check(sig, qty, cfg, db, day, now_t, day_pnl):
         return False, "kill switch is ON"
     if day_pnl <= -cfg["limits"]["max_daily_loss"]:
         return False, f"daily loss limit hit ({day_pnl:.0f})"
-    if qty < 1:
+    if qty <= 0:
         return False, "quantity is 0 (stop too wide for risk/capital)"
     if any(t["symbol"] == sig.symbol for t in db.open_trades()):
         return False, "already holding this stock"

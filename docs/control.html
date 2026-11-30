@@ -1,0 +1,122 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoTrader Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a plain control panel: big buttons, clear status.
+   IDEA: a switchboard with one row of switches per market.
+   PICTURE: the button grid itself, then a live list of runs.
+   COLOUR and TYPE: white / ink #101418, yellow for the main action, slate; Manrope.
+   LAYOUT: token strip, India card, US card, recent runs. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6672,#97a2ae);
+--line:light-dark(#e4e8ec,#252c34);--card:light-dark(#f5f7f9,#171d24);--y:#ffd84a;--up:light-dark(#0f8a4f,#3ccf86);--dn:light-dark(#c62f2f,#ff6b6b);--b2:light-dark(#2563c9,#7aa7ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:clamp(18px,4vw,40px) max(5vw,16px)}
+h1{font-size:clamp(26px,4vw,36px);margin:0 0 6px;font-weight:800}h2{font-size:19px;margin:0 0 4px;font-weight:800}
+.sub{color:var(--mut);font-size:14px}.sub a{color:var(--b2);font-weight:700}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer;padding:8px 12px;text-align:left}
+button small{display:block;font-weight:600;color:var(--mut);font-size:12px}
+button.main{background:var(--y);color:#101418;border-color:var(--y)}button.main small{color:#3d3a2a}
+button:disabled{opacity:.5;cursor:wait}button:focus-visible,input:focus-visible{outline:3px solid var(--b2);outline-offset:2px}
+.tok{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tok input{flex:1;min-width:200px;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 12px;font:16px Manrope,sans-serif;background:var(--bg);color:var(--ink)}
+.tok button{min-height:44px}
+.msg{margin-top:10px;font-size:14px;padding:10px 12px;border-radius:10px;background:var(--card)}.msg:empty{display:none}
+.ok{color:var(--up)}.bad{color:var(--dn)}
+.runs{margin-top:8px}.run{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.run a{color:var(--ink);text-decoration:none;font-weight:700}.run span{white-space:nowrap}
+@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+  <h1>AutoTrader control panel</h1>
+  <div class="sub">Start any paper bot by hand. Dashboards: <a href="./">India</a> · <a href="us/">US</a></div>
+
+  <section class="card" id="tokcard">
+    <h2>GitHub key</h2>
+    <div class="sub" id="tokstate"></div>
+    <div class="tok" id="tokform"><input id="tok" type="password" placeholder="github_pat_…" autocomplete="off" aria-label="GitHub key"><button type="button" id="save">Save on this phone</button></div>
+    <div class="sub" style="margin-top:8px">Create it once at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → new fine-grained token</a>: Repository access → <b>Only select</b> → nse-autotrader; Permissions → <b>Actions: Read and write</b>. It is kept only in this browser.</div>
+  </section>
+
+  <section class="card">
+    <h2>India <span class="sub" id="inclock"></span></h2>
+    <div class="sub">Market 9:15 AM – 3:30 PM IST</div>
+    <div class="grid">
+      <button class="main" data-wf="market-day.yml" data-in='{"force":"true"}'>Start India market day<small>Both bots, all day, until ~3:20 PM</small></button>
+      <button data-wf="paper-trading.yml" data-in='{"market":"in"}'>Run 2:45 PM bot now<small>One scan + exit check</small></button>
+      <button data-wf="paper-allday.yml" data-in='{"market":"in"}'>Run all-day bot now<small>One scan + exit check</small></button>
+      <button data-wf="paper-allday.yml" data-in='{"market":"in","no_scan":"true"}'>Refresh India dashboard<small>Checks exits, buys nothing</small></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>US <span class="sub" id="usclock"></span></h2>
+    <div class="sub">Market 9:30 AM – 4:00 PM New York (8:00 PM – 2:30 AM IST in winter)</div>
+    <div class="grid">
+      <button class="main" data-wf="market-day-us.yml" data-in='{"force":"true"}'>Start US market day<small>Both bots, until ~3:50 PM New York</small></button>
+      <button data-wf="paper-trading.yml" data-in='{"market":"us"}'>Run near-close bot now<small>One scan + exit check</small></button>
+      <button data-wf="paper-allday.yml" data-in='{"market":"us"}'>Run all-day bot now<small>One scan + exit check</small></button>
+      <button data-wf="paper-allday.yml" data-in='{"market":"us","no_scan":"true"}'>Refresh US dashboard<small>Checks exits, buys nothing</small></button>
+    </div>
+  </section>
+  <div class="msg" id="msg" role="status"></div>
+
+  <section class="card">
+    <h2>Recent runs</h2>
+    <div class="sub">Updates every 20 seconds. A run takes about a minute; market-day runs last all session.</div>
+    <div class="runs" id="runs"><div class="sub">Loading…</div></div>
+  </section>
+</main>
+<script>
+{
+const REPO = 'Kaushal270102/nse-autotrader', API = 'https://api.github.com/repos/' + REPO, KEY = 'autotrader_pat';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token = ''; try { token = localStorage.getItem(KEY) || ''; } catch (e) {}
+const showTok = () => {
+  $('tokstate').innerHTML = token ? '<span class="ok">Key saved on this phone.</span> <a href="#" id="forget">Forget it</a>' : 'No key yet. Add one to use the buttons.';
+  $('tokform').hidden = !!token;
+  const f = $('forget'); if (f) f.onclick = e => { e.preventDefault(); token = ''; try { localStorage.removeItem(KEY); } catch (er) {} showTok(); };
+};
+showTok();
+$('save').onclick = () => { const v = $('tok').value.trim(); if (!v) return; token = v; try { localStorage.setItem(KEY, v); } catch (e) {} $('tok').value = ''; showTok(); };
+
+const clock = () => {
+  const f = tz => new Intl.DateTimeFormat('en-GB', {timeZone: tz, hour: '2-digit', minute: '2-digit', weekday: 'short'}).format(new Date());
+  $('inclock').textContent = '· now ' + f('Asia/Kolkata'); $('usclock').textContent = '· now ' + f('America/New_York');
+};
+clock(); setInterval(clock, 30000);
+
+const say = (t, cls) => { $('msg').className = 'msg ' + (cls || ''); $('msg').textContent = t; };
+document.querySelectorAll('button[data-wf]').forEach(b => b.addEventListener('click', async () => {
+  if (!token) { say('Add your GitHub key first (top of the page).', 'bad'); return; }
+  b.disabled = true; say('Starting: ' + b.firstChild.textContent + '…');
+  try {
+    const r = await fetch(`${API}/actions/workflows/${b.dataset.wf}/dispatches`, {method: 'POST',
+      headers: {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json'},
+      body: JSON.stringify({ref: 'main', inputs: JSON.parse(b.dataset.in)})});
+    if (r.status === 204) { say('Started: ' + b.firstChild.textContent + '. It appears in Recent runs within a few seconds.', 'ok'); setTimeout(loadRuns, 4000); }
+    else if (r.status === 401) say('GitHub rejected the key (expired or mistyped). Forget it and add a new one.', 'bad');
+    else if (r.status === 403 || r.status === 404) say('The key does not have "Actions: Read and write" for nse-autotrader.', 'bad');
+    else say('GitHub answered ' + r.status + '. Try again in a minute.', 'bad');
+  } catch (e) { say('Could not reach GitHub. Check your internet connection.', 'bad'); }
+  b.disabled = false;
+}));
+
+async function loadRuns() {
+  try {
+    const r = await fetch(`${API}/actions/runs?per_page=12`, token ? {headers: {Authorization: 'Bearer ' + token}} : {});
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    const fmt = new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'});
+    $('runs').innerHTML = j.workflow_runs.filter(x => x.name !== 'pages-build-deployment').map(x => {
+      const st = x.status === 'completed' ? (x.conclusion === 'success' ? '<span class="ok">done</span>' : `<span class="bad">${esc(x.conclusion)}</span>`) : `<span>${esc(x.status.replace('_', ' '))}…</span>`;
+      return `<div class="run"><div><a href="${esc(x.html_url)}" target="_blank" rel="noopener">${esc(x.name)}</a><div class="sub">${esc(fmt.format(new Date(x.created_at)))} IST · ${x.event === 'schedule' ? 'automatic' : 'by hand'}</div></div>${st}</div>`;
+    }).join('') || '<div class="sub">No runs yet.</div>';
+  } catch (e) { $('runs').innerHTML = '<div class="sub">Could not load runs right now.</div>'; }
+}
+loadRuns(); setInterval(loadRuns, 20000);
+}
+</script></body></html>

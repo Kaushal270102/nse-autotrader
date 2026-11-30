@@ -1,5 +1,5 @@
-# NSE AutoTrader · Paper dashboard
-_Updated 30 Nov 2026, 17:30 IST · ₹20,000 paper money per bot_
+# AutoTrader · India paper dashboard
+_Updated 30 Nov 2026, 23:45 IST · ₹20,000 paper money per bot_
 
 | | 2:45 PM bot | All-day bot |
 |---|---|---|
@@ -23,4 +23,4 @@ _Updated 30 Nov 2026, 17:30 IST · ₹20,000 paper money per bot_
 ## Closed trades
 _None yet_
 
-<sub>Both bots trade NIFTY 50 stocks with ₹20,000 of paper money, at most 3 stocks and ₹6,500 per stock, risking about ₹200 per trade. They buy only while NIFTY 50 is above its 50-day average and the stock is above its own 50-day average. The 2:45 PM bot buys once a day, near the close, stocks that closed above their 20-day high on 1.5x volume. The all-day bot checks every 15 minutes (9:30 to 3:15) and buys the moment a stock first crosses its 20-day high. Both: stop 3x ATR, target 2x risk, sell after 20 trading days. Prices from Yahoo Finance (may be delayed). P&L includes estimated charges and the ₹16 DP fee per sale. Not investment advice.</sub>
+<sub>Both bots trade 50 India stocks with ₹20,000 of paper money, at most 3 stocks and ₹6,500 per stock, risking about ₹200 per trade. They buy only while the NIFTY 50 is above its 50-day average and the stock is above its own 50-day average. The 2:45 pm bot buys once a day near the close (14:45), stocks closing above their 20-day high on 1.5x volume. The all-day bot checks every 15 minutes (09:30 to 15:15) and buys the moment a stock first crosses its 20-day high. Both: stop 3x ATR, target 2x risk, sell after 20 trading days. Times are IST. Prices from Yahoo Finance (may be delayed). P&L includes estimated charges and the ₹16 DP fee per sale. Not investment advice.</sub>

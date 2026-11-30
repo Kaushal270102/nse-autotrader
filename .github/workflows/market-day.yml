@@ -1,17 +1,21 @@
-name: Market day (both paper bots)
+name: Market day India (both paper bots)
 
 on:
   schedule:
     - cron: "55 3 * * 1-5"   # 09:25 IST
-    - cron: "10 4 * * 1-5"   # 09:40 IST backup (exits at once if today's run already started)
+    - cron: "10 4 * * 1-5"   # 09:40 IST backup (does nothing if today's run already started)
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Start again even if today's run already started"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
-  actions: read
 
 concurrency:
-  group: market-day
+  group: market-day-in
   cancel-in-progress: false
 
 jobs:
@@ -25,18 +29,10 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: Skip if today's market day already ran
-        id: dup
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          today=$(TZ=Asia/Kolkata date +%F)
-          n=$(gh run list --workflow market-day.yml --json createdAt,databaseId,status \
-              --jq "[.[] | select(.databaseId != ${{ github.run_id }}) | select(.createdAt | . as \$t | (\$t | fromdateiso8601 + 19800 | strftime(\"%Y-%m-%d\")) == \"$today\")] | length")
-          echo "earlier runs today: $n"
-          echo "skip=$([ "$n" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Run both bots all day
-        if: steps.dup.outputs.skip != 'true'
+        env:
+          MARKET: in
+          FORCE: ${{ inputs.force }}
         run: |
           git config user.name "paper-trader-bot"
           git config user.email "actions@users.noreply.github.com"

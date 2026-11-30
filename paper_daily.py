@@ -1,24 +1,27 @@
-"""2:45 PM bot: one swing paper-trading run near the close. Runs on GitHub Actions.
+"""Near-close bot (India: "2:45 PM bot"). One swing paper-trading run near the close.
+
+    MARKET=in python paper_daily.py     # India (default)
+    MARKET=us python paper_daily.py     # US
 
   1. checks open paper trades against daily candles (stop / target / time exit)
-  2. runs the swing scan (with the NIFTY 50 trend filter) and opens new paper trades
-  3. rewrites the combined dashboard (DASHBOARD.md + docs/index.html)
+  2. runs the swing scan (with the index trend filter) and opens new paper trades
+  3. rewrites that market's dashboard
 """
 import os
 from datetime import datetime
 
 from backtest import sim_exit
 from bot import config, risk
-from bot.config import IST
 from bot.data import YahooData
+from bot.markets import market_cfg
 from bot.report import open_db, pnl_of, write_reports
 from bot.strategies import Signal, market_ok, swing_signal
 
-cfg = config.load()
+m, cfg = market_cfg(config.load(), os.environ.get("MARKET", "in"))
 c = cfg["swing"]
-db = open_db("trader.db")
-data = YahooData()
-now = datetime.now(IST)
+db = open_db(m["files"]["close"])
+data = YahooData(m["suffix"], m["index"], m["zone"])
+now = datetime.now(m["zone"])
 today = now.date()
 daily = {}
 
@@ -45,7 +48,7 @@ for t in db.open_trades("swing"):
         p = pnl_of(t, px, cfg)
         db.q("UPDATE trades SET exit=?, exit_ts=?, exit_reason=?, pnl=?, status='closed' WHERE id=?",
              (round(px, 2), ts.isoformat(timespec="seconds"), reason, p, t["id"]))
-        db.log(f"SELL {t['symbol']} @ {px:.2f} ({reason}) P&L ₹{p:,.0f}", "trade", now)
+        db.log(f"SELL {t['symbol']} @ {px:.2f} ({reason}) P&L {p:,.2f}", "trade", now)
 
 # 2. scan
 idx = data.index_daily(days=400)
@@ -56,7 +59,7 @@ if os.environ.get("NO_SCAN") == "true":
 elif not market_open_today:
     note = "Market closed today: no scan."
 elif c.get("market_filter", True) and not mkt:
-    note = "NIFTY 50 below its 50-day average: no buying today."
+    note = f"{m['index_name']} below its 50-day average: no buying today."
 elif db.get("scan_day") == today.isoformat():
     note = db.get("last_note", "Already scanned today.")
 else:
@@ -70,7 +73,8 @@ else:
         if not s:
             continue
         found += 1
-        qty = risk.position_size(s.entry, s.stop, c["risk_per_trade"], cfg["capital"], cfg["limits"]["max_capital_per_trade_pct"])
+        qty = risk.position_size(s.entry, s.stop, c["risk_per_trade"], cfg["capital"],
+                                 cfg["limits"]["max_capital_per_trade_pct"], m["fractional"])
         ok, why = risk.check(s, qty, cfg, db, today.isoformat(), now.time(), db.realized_pnl(today.isoformat()))
         ts = now.isoformat(timespec="seconds")
         db.q("INSERT INTO signals(ts,style,symbol,side,entry,stop,target,qty,status,note) VALUES(?,?,?,?,?,?,?,?,?,?)",
@@ -82,7 +86,7 @@ else:
     note = f"Scanned {len(cfg['symbols'])} stocks at {now:%H:%M}: {found} signal(s)."
 db.set("last_note", note)
 db.set("last_run", f"{now:%d %b %H:%M}")
-print(note)
+print(f"[{m['name']}] {note}")
 
 # 3. dashboard
-write_reports(cfg, now, trend=bool(mkt))
+write_reports(cfg, now, trend=bool(mkt), m=m)

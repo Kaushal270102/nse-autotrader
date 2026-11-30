@@ -1,8 +1,11 @@
 {
- "updated": "30 Nov 17:30",
+ "updated": "30 Nov 23:45",
+ "market": "in",
+ "cur": "₹",
  "capital": 20000,
  "pct": 0.25,
  "flat": 16,
+ "suffix": ".NS",
  "bots": [
   {
    "name": "2:45 PM bot",

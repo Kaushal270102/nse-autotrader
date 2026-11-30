@@ -252,3 +252,9 @@ def test_kite_broker_flows(tmp_path, monkeypatch):
     upd = b.sync(s, 120)
     assert upd["status"] == "open" and k.calls[-1] == ("gtt", [114.0, 138.0])
     print(k.calls)
+
+
+def test_fractional_sizing():
+    assert risk.position_size(150, 145, 2.5, 250, 32.5, fractional=True) == 0.5
+    assert risk.position_size(400, 380, 2.5, 250, 32.5, fractional=True) == 0.125
+    assert risk.position_size(150, 145, 2.5, 250, 32.5) == 0  # whole shares only -> too small
