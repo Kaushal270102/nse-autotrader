@@ -1,12 +1,7 @@
 name: 2:45 PM paper trading
 
 on:
-  schedule:
-    # GitHub can start scheduled jobs late or skip one, so there are backups.
-    # The bot scans only once per day, so extra runs just refresh the dashboard.
-    - cron: "15 9 * * 1-5"   # 14:45 IST
-    - cron: "35 9 * * 1-5"   # 15:05 IST backup
-    - cron: "0 11 * * 1-5"   # 16:30 IST backup (uses the final closing price)
+  # Started automatically by market-day.yml. This one is for manual runs only.
   workflow_dispatch:          # "Run workflow" button for a manual run
     inputs:
       no_scan:
@@ -18,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: paper-trading
+  group: market-day
   cancel-in-progress: false
 
 jobs:
