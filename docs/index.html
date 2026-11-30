@@ -1,0 +1,145 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NSE AutoTrader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a trading desk's daily report: plain, exact, numbers first.
+   IDEA: the end-of-day P&L sheet a broker hands you.
+   PICTURE: the equity curve, full width at the top, with the P&L figure on a yellow slab.
+   COLOUR and TYPE: white / ink #101418, one warm-yellow slab, slate; green/red only for gains/losses. Manrope.
+   LAYOUT: figure first: curve + key figure, then KPI row, positions with stop-to-target meters, signals, trades. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6672,#97a2ae);
+--line:light-dark(#e4e8ec,#252c34);--card:light-dark(#f5f7f9,#171d24);--y:#ffd84a;--up:light-dark(#0f8a4f,#3ccf86);--dn:light-dark(#c62f2f,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.08;font-weight:800;margin:0 0 8px;text-wrap:balance}
+h2{font-size:20px;margin:36px 0 10px;font-weight:800}
+.sub{color:var(--mut);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 16px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:600;color:var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:18px;margin-top:22px;align-items:stretch}
+.slab{background:var(--y);color:#101418;border-radius:14px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.slab .lbl{font-size:14px;font-weight:600}.slab .big{font-size:clamp(38px,6vw,54px);font-weight:800;line-height:1;white-space:nowrap}
+.slab .small{font-size:14px}
+.figbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 8px}
+.figcap{font-size:14px;color:var(--mut);margin:0 4px 6px}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.kpi span{font-size:13px;color:var(--mut)}.kpi b{display:block;font-size:22px;white-space:nowrap}
+.note{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--card);font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;color:var(--mut);font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}.dn{color:var(--dn)}.empty{color:var(--mut);padding:14px 0}
+.meter{position:relative;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--dn) 0,var(--line) 35%,var(--line) 65%,var(--up) 100%);min-width:120px}
+.meter i{position:absolute;top:-4px;width:3px;height:16px;border-radius:2px;background:var(--ink)}
+.meter i.e{background:var(--mut);opacity:.7}
+.ml{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px;white-space:nowrap}
+.tag{font-size:13px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--card)}
+.bt{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.bt .kpi:first-child{grid-column:span 2}.bt .kpi b{white-space:normal;font-size:20px}
+details{margin-top:30px;color:var(--mut);font-size:14px}summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:44px;display:flex;align-items:center}
+.scroll{overflow-x:auto}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bt{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.stack td.n{text-align:start}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}
+.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+</style></head><body>
+<main class="band">
+  <h1 id="title"></h1>
+  <div class="sub"><span class="pill">Paper · fake money</span><span id="upd"></span><span id="trend"></span></div>
+
+  <section class="hero">
+    <div class="slab"><div class="lbl">Total P&amp;L</div><div class="big" id="total"></div><div class="small" id="split"></div></div>
+    <div class="figbox"><p class="figcap" id="cap"></p><div class="fig"><svg id="chart" role="img" aria-label="Equity curve"></svg></div></div>
+  </section>
+  <div class="kpis" id="kpis"></div>
+  <div class="note" id="note"></div>
+
+  <h2>Open positions</h2><div id="open"></div>
+  <h2>Today's signals</h2><div id="sig"></div>
+  <h2>Closed trades</h2><div id="closed"></div>
+
+  <h2>Backtest of these rules</h2>
+  <div class="bt" id="bt"></div>
+  <details><summary>Strategy rules</summary><p id="rules"></p></details>
+</main>
+<script>
+{
+const D = {"title": "No paper trades yet. The bot scans every weekday at 2:45 PM.", "updated": "30 Nov 2026, 12:37 IST", "trend": true, "note": "Test run: scan skipped.", "note_signals": "No signals today.", "kpi": {"total": 0.0, "booked": 0, "open": 0.0, "closed": 0, "winrate": "–", "positions": 0, "max_positions": 3, "risk": 1000}, "open": [], "signals": [], "closed": [], "paper_curve": [], "bt": {"period": "Dec 2023 – Nov 2026", "trades": 450, "win": "49%", "pnl": 18954.590000000015, "dd": -33236.09, "curve": [["15 Dec 23", 1924], ["15 Dec 23", 894], ["20 Dec 23", -148], ["22 Dec 23", 1797], ["26 Dec 23", 812], ["29 Dec 23", 2697], ["01 Jan 24", 4656], ["03 Jan 24", 6512], ["03 Jan 24", 7902], ["04 Jan 24", 8526], ["04 Jan 24", 9242], ["04 Jan 24", 8960], ["04 Jan 24", 10262], ["04 Jan 24", 9415], ["08 Jan 24", 9788], ["08 Jan 24", 9360], ["09 Jan 24", 9564], ["11 Jan 24", 10324], ["12 Jan 24", 11340], ["12 Jan 24", 12738], ["12 Jan 24", 13260], ["15 Jan 24", 12604], ["15 Jan 24", 12311], ["17 Jan 24", 11289], ["17 Jan 24", 11690], ["17 Jan 24", 11604], ["18 Jan 24", 10578], ["23 Jan 24", 9519], ["23 Jan 24", 11450], ["23 Jan 24", 11072], ["24 Jan 24", 11232], ["29 Jan 24", 13197], ["29 Jan 24", 12970], ["29 Jan 24", 12894], ["29 Jan 24", 14123], ["31 Jan 24", 16063], ["01 Feb 24", 15123], ["01 Feb 24", 15531], ["05 Feb 24", 17479], ["07 Feb 24", 16628], ["08 Feb 24", 17273], ["08 Feb 24", 17634], ["12 Feb 24", 18970], ["13 Feb 24", 20180], ["14 Feb 24", 20259], ["14 Feb 24", 21741], ["14 Feb 24", 21284], ["16 Feb 24", 23197], ["20 Feb 24", 23407], ["21 Feb 24", 23733], ["26 Feb 24", 24041], ["26 Feb 24", 25768], ["28 Feb 24", 26410], ["29 Feb 24", 27034], ["01 Mar 24", 27369], ["04 Mar 24", 28310], ["04 Mar 24", 28987], ["05 Mar 24", 30910], ["05 Mar 24", 30373], ["07 Mar 24", 30574], ["11 Mar 24", 30846], ["13 Mar 24", 29831], ["13 Mar 24", 28817], ["13 Mar 24", 27793], ["13 Mar 24", 26760], ["14 Mar 24", 25737], ["15 Mar 24", 25917], ["18 Mar 24", 26269], ["19 Mar 24", 25281], ["22 Mar 24", 24363], ["22 Mar 24", 25349], ["22 Mar 24", 25475], ["03 Apr 24", 26035], ["03 Apr 24", 25783], ["09 Apr 24", 25803], ["10 Apr 24", 24765], ["19 Apr 24", 23747], ["25 Apr 24", 24301], ["26 Apr 24", 23293], ["29 Apr 24", 22867], ["30 Apr 24", 22571], ["30 Apr 24", 23282], ["02 May 24", 23509], ["03 May 24", 23961], ["03 May 24", 23350], ["07 May 24", 22996], ["08 May 24", 21955], ["09 May 24", 20929], ["09 May 24", 21632], ["13 May 24", 22269], ["13 May 24", 21259], ["15 May 24", 20946], ["16 May 24", 20064], ["17 May 24", 21817], ["23 May 24", 22101], ["24 May 24", 24046], ["27 May 24", 24790], ["27 May 24", 25150], ["29 May 24", 24295], ["30 May 24", 24492], ["04 Jun 24", 23461], ["04 Jun 24", 24214], ["04 Jun 24", 23219], ["04 Jun 24", 22239], ["04 Jun 24", 21223], ["04 Jun 24", 20536], ["04 Jun 24", 19558], ["04 Jun 24", 18816], ["04 Jun 24", 17800], ["04 Jun 24", 16801], ["04 Jun 24", 15775], ["04 Jun 24", 14981], ["04 Jun 24", 13973], ["04 Jun 24", 12965], ["04 Jun 24", 12005], ["04 Jun 24", 11030], ["04 Jun 24", 10000], ["05 Jun 24", 11935], ["20 Jun 24", 12347], ["04 Jul 24", 12236], ["04 Jul 24", 12122], ["04 Jul 24", 11973], ["04 Jul 24", 12655], ["08 Jul 24", 12344], ["08 Jul 24", 12304], ["08 Jul 24", 13856], ["08 Jul 24", 12852], ["08 Jul 24", 12890], ["08 Jul 24", 14132], ["08 Jul 24", 13954], ["08 Jul 24", 14733], ["12 Jul 24", 15504], ["15 Jul 24", 15934], ["16 Jul 24", 17878], ["18 Jul 24", 16851], ["18 Jul 24", 17629], ["18 Jul 24", 17228], ["18 Jul 24", 19009], ["19 Jul 24", 17988], ["22 Jul 24", 16971], ["23 Jul 24", 15952], ["23 Jul 24", 17886], ["23 Jul 24", 16885], ["24 Jul 24", 15894], ["24 Jul 24", 17819], ["24 Jul 24", 17465], ["26 Jul 24", 19276], ["26 Jul 24", 19072], ["26 Jul 24", 18793], ["26 Jul 24", 19789], ["02 Aug 24", 20786], ["05 Aug 24", 19717], ["05 Aug 24", 18742], ["05 Aug 24", 17758], ["05 Aug 24", 17217], ["07 Aug 24", 17678], ["12 Aug 24", 17715], ["12 Aug 24", 18529], ["14 Aug 24", 18690], ["16 Aug 24", 19139], ["21 Aug 24", 19479], ["22 Aug 24", 20509], ["22 Aug 24", 20793], ["22 Aug 24", 22191], ["28 Aug 24", 21640], ["29 Aug 24", 21758], ["29 Aug 24", 20823], ["30 Aug 24", 21409], ["30 Aug 24", 21073], ["09 Sep 24", 21919], ["09 Sep 24", 20943], ["12 Sep 24", 22146], ["18 Sep 24", 22370], ["19 Sep 24", 24266], ["20 Sep 24", 26065], ["24 Sep 24", 27978], ["24 Sep 24", 28981], ["25 Sep 24", 28990], ["27 Sep 24", 29138], ["30 Sep 24", 29017], ["30 Sep 24", 29177], ["01 Oct 24", 29578], ["03 Oct 24", 28634], ["03 Oct 24", 28091], ["03 Oct 24", 27049], ["03 Oct 24", 26165], ["04 Oct 24", 25334], ["04 Oct 24", 25086], ["04 Oct 24", 24547], ["07 Oct 24", 23518], ["08 Oct 24", 22857], ["09 Oct 24", 21831], ["11 Oct 24", 21639], ["11 Oct 24", 21392], ["11 Oct 24", 20954], ["17 Oct 24", 20394], ["18 Oct 24", 20392], ["21 Oct 24", 20592], ["21 Oct 24", 20554], ["22 Oct 24", 19515], ["23 Oct 24", 19464], ["23 Oct 24", 18450], ["20 Dec 24", 17512], ["20 Dec 24", 16645], ["24 Dec 24", 15639], ["01 Jan 25", 14657], ["03 Jan 25", 14665], ["03 Jan 25", 14790], ["06 Jan 25", 13755], ["09 Jan 25", 14044], ["13 Jan 25", 13334], ["13 Jan 25", 12579], ["15 Jan 25", 11637], ["30 Jan 25", 11766], ["30 Jan 25", 12088], ["28 Mar 25", 11099], ["04 Apr 25", 10056], ["07 Apr 25", 9094], ["07 Apr 25", 8510], ["07 Apr 25", 7008], ["07 Apr 25", 5982], ["07 Apr 25", 4956], ["07 Apr 25", 3482], ["07 Apr 25", 2436], ["07 Apr 25", 106], ["07 Apr 25", -945], ["07 Apr 25", -2326], ["22 Apr 25", -406], ["23 Apr 25", 321], ["24 Apr 25", 865], ["24 Apr 25", 1789], ["28 Apr 25", 2854], ["28 Apr 25", 3518], ["28 Apr 25", 4217], ["06 May 25", 5386], ["07 May 25", 5881], ["15 May 25", 6182], ["15 May 25", 6663], ["16 May 25", 6423], ["16 May 25", 6914], ["19 May 25", 6843], ["19 May 25", 7793], ["20 May 25", 8423], ["21 May 25", 10392], ["21 May 25", 10326], ["26 May 25", 10940], ["26 May 25", 10009], ["27 May 25", 10408], ["29 May 25", 10512], ["29 May 25", 11113], ["03 Jun 25", 11024], ["06 Jun 25", 12043], ["06 Jun 25", 12207], ["11 Jun 25", 12263], ["12 Jun 25", 12048], ["13 Jun 25", 11187], ["16 Jun 25", 10843], ["18 Jun 25", 9813], ["24 Jun 25", 10186], ["25 Jun 25", 9141], ["27 Jun 25", 8891], ["03 Jul 25", 9023], ["03 Jul 25", 8985], ["04 Jul 25", 8763], ["04 Jul 25", 8218], ["04 Jul 25", 8283], ["04 Jul 25", 8014], ["04 Jul 25", 7031], ["08 Jul 25", 6166], ["09 Jul 25", 5872], ["09 Jul 25", 5855], ["09 Jul 25", 5333], ["09 Jul 25", 6033], ["14 Jul 25", 5026], ["17 Jul 25", 5455], ["18 Jul 25", 5455], ["18 Jul 25", 5049], ["18 Jul 25", 4498], ["22 Jul 25", 6448], ["22 Jul 25", 6122], ["24 Jul 25", 5614], ["24 Jul 25", 5692], ["24 Jul 25", 6015], ["24 Jul 25", 6145], ["24 Jul 25", 6122], ["25 Jul 25", 5580], ["28 Jul 25", 4535], ["29 Jul 25", 4418], ["30 Jul 25", 3904], ["30 Jul 25", 3837], ["01 Aug 25", 2819], ["01 Aug 25", 4675], ["12 Aug 25", 5215], ["22 Aug 25", 5386], ["22 Sep 25", 4378], ["30 Sep 25", 3319], ["08 Oct 25", 2272], ["13 Oct 25", 2636], ["13 Oct 25", 3132], ["15 Oct 25", 4044], ["16 Oct 25", 4956], ["16 Oct 25", 6666], ["16 Oct 25", 6808], ["20 Oct 25", 7272], ["20 Oct 25", 7378], ["23 Oct 25", 7323], ["23 Oct 25", 7579], ["30 Oct 25", 6612], ["31 Oct 25", 8503], ["03 Nov 25", 8452], ["03 Nov 25", 7466], ["03 Nov 25", 8829], ["04 Nov 25", 7787], ["06 Nov 25", 6851], ["10 Nov 25", 7299], ["10 Nov 25", 6297], ["10 Nov 25", 5496], ["11 Nov 25", 4454], ["14 Nov 25", 6200], ["14 Nov 25", 6907], ["14 Nov 25", 5842], ["18 Nov 25", 5635], ["19 Nov 25", 6410], ["21 Nov 25", 6576], ["21 Nov 25", 6103], ["21 Nov 25", 6681], ["21 Nov 25", 6808], ["24 Nov 25", 5785], ["24 Nov 25", 4751], ["25 Nov 25", 5859], ["26 Nov 25", 6741], ["26 Nov 25", 7972], ["02 Dec 25", 8692], ["03 Dec 25", 8671], ["10 Dec 25", 8545], ["10 Dec 25", 8842], ["15 Dec 25", 9135], ["17 Dec 25", 9006], ["18 Dec 25", 8933], ["18 Dec 25", 8795], ["18 Dec 25", 7785], ["22 Dec 25", 9490], ["01 Jan 26", 8971], ["01 Jan 26", 9993], ["05 Jan 26", 11916], ["06 Jan 26", 13832], ["07 Jan 26", 12792], ["09 Jan 26", 11741], ["09 Jan 26", 10687], ["12 Jan 26", 10390], ["14 Jan 26", 9461], ["16 Jan 26", 8628], ["19 Jan 26", 9089], ["19 Jan 26", 10472], ["21 Jan 26", 9458], ["23 Jan 26", 9557], ["27 Jan 26", 9373], ["28 Jan 26", 9630], ["29 Jan 26", 11580], ["02 Feb 26", 11674], ["03 Feb 26", 12663], ["03 Feb 26", 13609], ["03 Feb 26", 15728], ["03 Feb 26", 15570], ["10 Mar 26", 15203], ["11 Mar 26", 14555], ["12 Mar 26", 14061], ["12 Mar 26", 13363], ["12 Mar 26", 13461], ["12 May 26", 12423], ["18 May 26", 11585], ["20 May 26", 11916], ["20 May 26", 11313], ["21 May 26", 10341], ["21 May 26", 10488], ["26 May 26", 12244], ["02 Jun 26", 12649], ["02 Jun 26", 12773], ["05 Jun 26", 11506], ["08 Jun 26", 11988], ["08 Jun 26", 12252], ["08 Jul 26", 11442], ["09 Jul 26", 10402], ["14 Jul 26", 10520], ["14 Jul 26", 10170], ["16 Jul 26", 9418], ["17 Jul 26", 8650], ["20 Jul 26", 7611], ["24 Jul 26", 7496], ["29 Jul 26", 8783], ["29 Jul 26", 8402], ["30 Jul 26", 8746], ["31 Jul 26", 9245], ["03 Aug 26", 10675], ["04 Aug 26", 11234], ["04 Aug 26", 12192], ["06 Aug 26", 12259], ["07 Aug 26", 14030], ["10 Aug 26", 15094], ["12 Aug 26", 15143], ["14 Aug 26", 15507], ["17 Aug 26", 14925], ["17 Aug 26", 14901], ["19 Aug 26", 14546], ["25 Aug 26", 14007], ["26 Aug 26", 13660], ["27 Aug 26", 12735], ["28 Aug 26", 12510], ["28 Aug 26", 11556], ["28 Aug 26", 10850], ["28 Aug 26", 10631], ["31 Aug 26", 9672], ["31 Aug 26", 9439], ["01 Sep 26", 9284], ["02 Sep 26", 8283], ["04 Sep 26", 8246], ["07 Sep 26", 7922], ["21 Sep 26", 8483], ["19 Nov 26", 7426], ["20 Nov 26", 9111], ["20 Nov 26", 11068], ["23 Nov 26", 10043], ["30 Nov 26", 9921], ["30 Nov 26", 10251], ["30 Nov 26", 10310], ["30 Nov 26", 9741], ["30 Nov 26", 10007], ["30 Nov 26", 10745], ["30 Nov 26", 10806], ["30 Nov 26", 10597], ["30 Nov 26", 10457], ["30 Nov 26", 10523], ["30 Nov 26", 10205], ["30 Nov 26", 11454], ["30 Nov 26", 11480], ["30 Nov 26", 12183], ["30 Nov 26", 12165], ["30 Nov 26", 12147], ["30 Nov 26", 12245], ["30 Nov 26", 12469], ["30 Nov 26", 13940], ["30 Nov 26", 14566], ["30 Nov 26", 15847], ["30 Nov 26", 16602], ["30 Nov 26", 17173], ["30 Nov 26", 17648], ["30 Nov 26", 17464], ["30 Nov 26", 18547], ["30 Nov 26", 19353], ["30 Nov 26", 18955]]}, "rules": "Buy NIFTY 50 stocks that close above their 20-day high on 1.5x normal volume, only when NIFTY 50 is above its 50-day average. Stop at 3x ATR below entry, target 2x the risk, exit after 20 days. Rs 1,000 risk per trade, max 3 positions. Prices from Yahoo Finance (may be delayed). P&L includes estimated charges. Not investment advice."};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr = v => (v < 0 ? '−₹' : '₹') + Math.abs(Math.round(v)).toLocaleString('en-IN');
+const cls = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
+const px = v => Number(v).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const k = D.kpi;
+
+$('title').textContent = D.title;
+$('upd').textContent = 'Updated ' + D.updated;
+$('trend').textContent = 'NIFTY 50 trend: ' + (D.trend ? 'up (buying allowed)' : 'down (no new buys)');
+$('total').textContent = inr(k.total);
+$('split').textContent = `Booked ${inr(k.booked)} · Open ${inr(k.open)}`;
+$('note').textContent = D.note;
+$('rules').textContent = D.rules;
+$('kpis').innerHTML = [['Closed trades', k.closed], ['Win rate', k.winrate], ['Open positions', `${k.positions} / ${k.max_positions}`], ['Risk per trade', inr(k.risk)]]
+  .map(([a, b]) => `<div class="kpi"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
+
+const table = (cols, rows, empty, stack = true) => rows.length
+  ? `<table class="${stack ? 'stack' : ''}"><thead><tr>${cols.map(c => `<th class="${c[1] || ''}">${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`
+  : `<div class="empty">${esc(empty)}</div>`;
+
+$('open').innerHTML = table([['Stock'], ['Qty', 'n'], ['Bought', 'n'], ['Now', 'n'], ['Stop → target'], ['Days', 'n'], ['P&L', 'n']],
+  D.open.map(t => {
+    const span = t.target - t.stop, pos = v => Math.max(0, Math.min(100, (v - t.stop) / span * 100));
+    return `<tr><td><b>${esc(t.sym)}</b></td><td class="n">${esc(t.qty)}</td><td class="n">${px(t.entry)}</td><td class="n">${px(t.ltp)}</td>
+    <td><div class="meter"><i class="e" style="left:${pos(t.entry)}%"></i><i style="left:${pos(t.ltp)}%"></i></div><div class="ml"><span>${px(t.stop)}</span><span>${px(t.target)}</span></div></td>
+    <td class="n">${esc(t.days)}/${esc(t.max_days)}</td><td class="n ${cls(t.pnl)}"><b>${inr(t.pnl)}</b></td></tr>`;
+  }), 'No open positions.');
+
+$('sig').innerHTML = table([['Stock'], ['Price', 'n'], ['Stop', 'n'], ['Target', 'n'], ['Qty', 'n'], ['Result'], ['Why']],
+  D.signals.map(s => `<tr><td><b>${esc(s.sym)}</b></td><td class="n">${px(s.price)}</td><td class="n">${px(s.stop)}</td><td class="n">${px(s.target)}</td><td class="n">${esc(s.qty)}</td>
+  <td><span class="tag ${s.status === 'TAKEN' ? 'up' : ''}">${esc(s.status === 'TAKEN' ? 'Bought' : 'Skipped')}</span></td><td>${esc(s.why)}</td></tr>`),
+  D.note_signals);
+
+$('closed').innerHTML = table([['Closed'], ['Stock'], ['Bought', 'n'], ['Sold', 'n'], ['Reason'], ['P&L', 'n']],
+  D.closed.map(t => `<tr><td>${esc(t.date)}</td><td><b>${esc(t.sym)}</b></td><td class="n">${px(t.entry)}</td><td class="n">${px(t.exit)}</td><td>${esc(t.reason)}</td><td class="n ${cls(t.pnl)}"><b>${inr(t.pnl)}</b></td></tr>`),
+  'No closed trades yet.');
+
+for (const tb of document.querySelectorAll('table.stack')) {
+  const heads = [...tb.rows[0].cells].map(c => c.textContent);
+  for (const r of [...tb.rows].slice(1)) [...r.cells].forEach((c, i) => c.dataset.l = heads[i] || '');
+}
+
+const b = D.bt;
+$('bt').innerHTML = b ? [['Period', b.period], ['Trades', b.trades], ['Win rate', b.win], ['P&L', inr(b.pnl)], ['Worst dip', inr(b.dd)]]
+  .map(([a, v]) => `<div class="kpi"><span>${esc(a)}</span><b>${esc(v)}</b></div>`).join('') : '<div class="empty">No backtest saved.</div>';
+
+const usePaper = D.paper_curve.length >= 2;
+const curve = usePaper ? D.paper_curve : (b ? b.curve : []);
+$('cap').textContent = usePaper ? 'Paper P&L over time' : 'No closed paper trades yet. Showing the backtest of the same rules (₹1,000 risk per trade).';
+
+const svg = $('chart');
+const draw = () => {
+  const W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || curve.length < 2) { svg.innerHTML = ''; return; }
+  const small = W < 520, L = small ? 8 : 64, R = 12, T = 14, B = small ? 22 : 28;
+  const ys = curve.map(p => p[1]), lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), rng = (hi - lo) || 1;
+  const x = i => L + i / (curve.length - 1) * (W - L - R), y = v => T + (hi - v) / rng * (H - T - B);
+  const pts = curve.map((p, i) => `${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
+  const last = ys[ys.length - 1], col = last >= 0 ? 'var(--up)' : 'var(--dn)';
+  const lbl = (v, yy) => small ? '' : `<text x="${L - 8}" y="${yy + 4}" text-anchor="end" font-size="12" fill="var(--mut)">${esc(inr(v))}</text>`;
+  svg.innerHTML = `
+    <line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--mut)" stroke-dasharray="3 4" opacity=".6"/>
+    <polygon points="${x(0)},${y(0)} ${pts} ${x(curve.length - 1)},${y(0)}" fill="${col}" opacity=".12"/>
+    <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="${x(curve.length - 1)}" cy="${y(last)}" r="4" fill="${col}"/>
+    ${lbl(hi, y(hi))}${lbl(lo, y(lo))}${hi > 0 && lo < 0 ? lbl(0, y(0)) : ''}
+    <text x="${L}" y="${H - 6}" font-size="12" fill="var(--mut)">${esc(curve[0][0])}</text>
+    <text x="${W - R}" y="${H - 6}" font-size="12" fill="var(--mut)" text-anchor="end">${esc(curve[curve.length - 1][0])}</text>`;
+};
+const ro = new ResizeObserver(draw); ro.observe(svg);
+}
+</script></body></html>

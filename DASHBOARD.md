@@ -1,5 +1,5 @@
 # NSE AutoTrader · Paper dashboard
-_Updated 30 Nov 2026, 12:32 IST · Swing strategy · fake money_
+_Updated 30 Nov 2026, 12:37 IST · Swing strategy · fake money_
 
 **Test run: scan skipped.** NIFTY 50 trend: 🟢 up
 

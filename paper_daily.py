@@ -18,6 +18,7 @@ from bot import config, risk
 from bot.config import IST
 from bot.data import YahooData
 from bot.db import DB
+from bot.html_dashboard import backtest_summary, render
 from bot.strategies import Signal, market_ok, swing_signal
 
 ROOT = Path(__file__).resolve().parent
@@ -106,6 +107,7 @@ def inr(x):
 
 
 open_t = db.open_trades("swing")
+open_data = []
 closed = db.rows("SELECT * FROM trades WHERE status='closed' ORDER BY exit_ts DESC")
 unreal = 0.0
 open_rows = []
@@ -115,6 +117,8 @@ for t in open_t:
     u = pnl(t, ltp)
     unreal += u
     held = len(d[d.index.date > datetime.fromisoformat(t["entry_ts"]).date()]) if d is not None else 0
+    open_data.append({"sym": t["symbol"], "qty": t["qty"], "entry": t["entry"], "ltp": ltp, "stop": t["stop"],
+                      "target": t["target"], "days": held, "max_days": c["max_hold_days"], "pnl": u})
     open_rows.append(f"| **{t['symbol']}** | {t['qty']} | {t['entry']:.2f} | {ltp:.2f} | {t['stop']:.2f} | {t['target']:.2f} | {held}/{c['max_hold_days']} | {inr(u)} |")
 
 real = sum(t["pnl"] for t in closed)
@@ -139,4 +143,34 @@ md += ["", f"<sub>Rules: buy NIFTY 50 stocks breaking a 20-day high with high vo
        f"Stop 3× ATR, target 2R, max {c['max_hold_days']} days, ₹{c['risk_per_trade']:,} risk per trade. "
        "Prices from Yahoo Finance (may be delayed). P&L includes estimated charges. Not investment advice.</sub>"]
 (ROOT / "DASHBOARD.md").write_text("\n".join(md) + "\n")
+
+# ---------- 4. HTML dashboard ----------
+cum, curve = 0.0, []
+for t in sorted(closed, key=lambda r: r["exit_ts"]):
+    cum += t["pnl"]
+    curve.append([datetime.fromisoformat(t["exit_ts"]).strftime("%d %b %y"), round(cum)])
+n_trades = len(closed) + len(open_t)
+total = real + unreal
+title = (f"Paper P&L {inr(total)} after {n_trades} trade{'s' if n_trades != 1 else ''}" if n_trades
+         else "No paper trades yet. The bot scans every weekday at 2:45 PM.")
+html = render({
+    "title": title, "updated": f"{now:%d %b %Y, %H:%M} IST", "trend": bool(mkt), "note": scan_note,
+    "note_signals": "No signals today." if market_open_today else "Market closed today.",
+    "kpi": {"total": total, "booked": real, "open": unreal, "closed": len(closed),
+            "winrate": f"{wins/len(closed)*100:.0f}%" if closed else "–", "positions": len(open_t),
+            "max_positions": c["max_open_positions"], "risk": c["risk_per_trade"]},
+    "open": open_data,
+    "signals": [{"sym": s["symbol"], "price": s["entry"], "stop": s["stop"], "target": s["target"], "qty": s["qty"],
+                 "status": s["status"], "why": s["note"]} for s in sigs],
+    "closed": [{"date": t["exit_ts"][:10], "sym": t["symbol"], "entry": t["entry"], "exit": t["exit"],
+                "reason": t["exit_reason"], "pnl": t["pnl"]} for t in closed[:50]],
+    "paper_curve": curve,
+    "bt": backtest_summary(ROOT / "paper" / "backtest_swing.csv"),
+    "rules": (f"Buy NIFTY 50 stocks that close above their 20-day high on 1.5x normal volume, only when NIFTY 50 is above "
+              f"its 50-day average. Stop at 3x ATR below entry, target 2x the risk, exit after {c['max_hold_days']} days. "
+              f"Rs {c['risk_per_trade']:,} risk per trade, max {c['max_open_positions']} positions. Prices from Yahoo Finance "
+              "(may be delayed). P&L includes estimated charges. Not investment advice."),
+})
+(ROOT / "docs").mkdir(exist_ok=True)
+(ROOT / "docs" / "index.html").write_text(html)
 print("\n".join(md))
