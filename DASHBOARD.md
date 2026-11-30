@@ -1,11 +1,11 @@
 # NSE AutoTrader · Paper dashboard
-_Updated 30 Nov 2026, 15:09 IST · ₹20,000 paper money per bot_
+_Updated 30 Nov 2026, 15:33 IST · ₹20,000 paper money per bot_
 
 | | 2:45 PM bot | All-day bot |
 |---|---|---|
-| Total P&L | −₹24 | −₹85 |
+| Total P&L | −₹86 | −₹158 |
 | Booked | ₹0 | ₹0 |
-| Open (unbooked) | −₹24 | −₹85 |
+| Open (unbooked) | −₹86 | −₹158 |
 | Cash | ₹16,653 | ₹12,590 |
 | Closed trades | 0 | 0 |
 | Win rate | – | – |
@@ -15,10 +15,10 @@ _Updated 30 Nov 2026, 15:09 IST · ₹20,000 paper money per bot_
 ## Open positions
 | Bot | Stock | Qty | Bought | Now | Stop | Target | P&L |
 |---|---|---|---|---|---|---|---|
-| 2:45 PM bot | **BEL** | 8 | 418.35 | 418.35 | 394.74 | 465.58 | −₹24 |
-| All-day bot | **HINDUNILVR** | 1 | 2172.50 | 2166.50 | 2029.74 | 2458.01 | −₹27 |
-| All-day bot | **SBILIFE** | 1 | 1880.80 | 1878.50 | 1744.02 | 2154.36 | −₹23 |
-| All-day bot | **BEL** | 8 | 419.60 | 418.35 | 396.35 | 466.10 | −₹34 |
+| 2:45 PM bot | **BEL** | 8 | 418.35 | 410.65 | 394.74 | 465.58 | −₹86 |
+| All-day bot | **HINDUNILVR** | 1 | 2172.50 | 2146.70 | 2029.74 | 2458.01 | −₹47 |
+| All-day bot | **SBILIFE** | 1 | 1880.80 | 1887.00 | 1744.02 | 2154.36 | −₹14 |
+| All-day bot | **BEL** | 8 | 419.60 | 410.65 | 396.35 | 466.10 | −₹96 |
 
 ## Closed trades
 _None yet_

@@ -110,6 +110,18 @@ def write_reports(cfg, now=None, trend=None):
     (ROOT / "docs").mkdir(exist_ok=True)
     (ROOT / "docs" / "index.html").write_text(render(data))
 
+    # small file for the iPhone widget (positions + booked P&L; the widget adds live prices itself)
+    import json
+    status = {"updated": f"{now:%d %b %H:%M}", "capital": cfg["capital"], "pct": cfg["costs_pct"]["swing"],
+              "flat": cfg.get("costs_flat_per_trade", 0), "bots": []}
+    for k, (name, db) in dbs.items():
+        status["bots"].append({
+            "name": name, "booked": round(db.realized_pnl(""), 2), "last_run": db.get("last_run", "–"),
+            "note": db.get("last_note", ""), "closed": len(db.rows("SELECT id FROM trades WHERE status='closed'")),
+            "positions": [{"sym": t["symbol"], "qty": t["qty"], "entry": round(t["entry"], 2), "stop": round(t["stop"], 2),
+                           "target": round(t["target"], 2)} for t in all_open[k]]})
+    (ROOT / "docs" / "status.json").write_text(json.dumps(status, indent=1, ensure_ascii=False))
+
     md = [f"# NSE AutoTrader · Paper dashboard", f"_Updated {now:%d %b %Y, %H:%M} IST · ₹{cfg['capital']:,} paper money per bot_\n",
           "| | " + " | ".join(x["name"] for x in bots) + " |", "|---|---|---|"]
     for lbl, key in [("Total P&L", "total"), ("Booked", "booked"), ("Open (unbooked)", "open"), ("Cash", "cash")]:
