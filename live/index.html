@@ -1,0 +1,339 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NSE AutoTrader Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a live trading desk screen: plain, exact, numbers first.
+   IDEA: the broker's market-watch screen with the bot's checklist beside every stock.
+   PICTURE: NIFTY 50 intraday line on a yellow slab; each stock's gap-to-breakout bar.
+   COLOUR and TYPE: white / ink #101418, one warm-yellow slab, slate; green/red only for up/down. Manrope.
+   LAYOUT: market + bot status first, then money, then the scanner list, then real portfolio. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6672,#97a2ae);
+--line:light-dark(#e4e8ec,#252c34);--card:light-dark(#f5f7f9,#171d24);--y:#ffd84a;--up:light-dark(#0f8a4f,#3ccf86);--dn:light-dark(#c62f2f,#ff6b6b);--blue:light-dark(#2563c9,#7aa7ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,4vw,44px) max(5vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.1;font-weight:800;margin:0 0 8px;text-wrap:balance}
+h2{font-size:20px;margin:34px 0 10px;font-weight:800}
+.sub{color:var(--mut);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:700;color:var(--ink);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}.dot.on{background:var(--up);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.dot.on{animation:none}}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;margin-top:18px}
+.slab{background:var(--y);color:#101418;border-radius:14px;padding:18px 18px 10px;display:flex;flex-direction:column}
+.slab .row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;align-items:baseline}
+.slab .lbl{font-size:14px;font-weight:700}.slab .big{font-size:clamp(34px,5.4vw,50px);font-weight:800;line-height:1;white-space:nowrap}
+.slab .chg{font-weight:800;font-size:18px;white-space:nowrap}
+.fig{position:relative;min-height:170px;margin-top:8px;flex:1}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.card h3{margin:0 0 10px;font-size:15px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}.kv:last-child{border:0}
+.kv span{color:var(--mut)}.kv b{text-align:right}
+.ok{color:var(--up)}.no{color:var(--dn)}.muted{color:var(--mut)}
+.money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.m{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.m span{font-size:13px;color:var(--mut)}.m b{display:block;font-size:24px;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Manrope,sans-serif;text-decoration:none;cursor:pointer}
+.btn.pri{background:#101418;color:#fff;border-color:#101418}:root[data-theme=dark] .btn.pri{background:var(--y);color:#101418}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.pri{background:var(--y);color:#101418;border-color:var(--y)}}
+.btn:focus-visible,.chip:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.alert{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--card);font-size:14px}
+.counts{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.chip{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 14px Manrope,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:#101418;color:#fff;border-color:#101418}
+:root[data-theme=dark] .chip[aria-pressed=true]{background:var(--y);color:#101418}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .chip[aria-pressed=true]{background:var(--y);color:#101418;border-color:var(--y)}}
+.progress{height:4px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 12px}.progress i{display:block;height:100%;background:var(--blue);width:0;transition:width .3s}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;color:var(--mut);font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;font-weight:800;padding:2px 9px;border-radius:6px;white-space:nowrap}
+.t-sig{background:var(--up);color:#fff}.t-vol{background:light-dark(#dff3e8,#173426);color:var(--up)}.t-near{background:var(--y);color:#101418}
+.t-watch{background:var(--card);color:var(--ink)}.t-down{background:light-dark(#fbe4e4,#3a1c1c);color:var(--dn)}
+.gap{display:flex;align-items:center;gap:8px;min-width:150px}.gap .bar{flex:1;height:8px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}
+.gap .bar i{position:absolute;right:0;top:0;bottom:0;border-radius:99px}.gap b{font-size:13px;width:52px;text-align:right;font-variant-numeric:tabular-nums}
+.empty{color:var(--mut);padding:12px 0}
+details{margin-top:28px;color:var(--mut);font-size:14px}summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:44px;display:flex;align-items:center}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}.money{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.money .m:last-child{grid-column:span 2}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.2em;text-align:start}
+.stack td::before{content:attr(data-l);float:inline-start;width:6.8em;margin-inline-start:-7.2em;color:var(--mut);font-size:13px}.stack td:empty{display:none}
+.stack td.n{text-align:start}.gap{min-width:0}}
+</style></head><body>
+<main class="band">
+  <h1 id="title">Loading live market…</h1>
+  <div class="sub"><span class="pill"><i class="dot" id="mdot"></i><span id="mstate">Market</span></span><span id="clock"></span><span id="fresh"></span></div>
+  <div class="alert" id="pagealert" hidden></div>
+
+  <section class="hero">
+    <div class="slab">
+      <div class="row"><div><div class="lbl">NIFTY 50 · live</div><div class="big" id="nifty">–</div></div><div class="chg" id="niftychg"></div></div>
+      <div class="fig"><svg id="spark" role="img" aria-label="NIFTY 50 today"></svg></div>
+    </div>
+    <div class="card">
+      <h3>What the bot sees right now</h3>
+      <div class="kv"><span>Market trend filter</span><b id="trend">–</b></div>
+      <div class="kv"><span>NIFTY 50 vs 50-day average</span><b id="trendv">–</b></div>
+      <div class="kv"><span>Breakouts right now</span><b id="nsig">–</b></div>
+      <div class="kv"><span>Next bot scan</span><b id="nextscan">–</b></div>
+      <div class="kv"><span>Bot mode</span><b>Paper (fake money)</b></div>
+    </div>
+  </section>
+
+  <h2>Your money</h2>
+  <div class="money">
+    <div class="m"><span>Zerodha: available to trade</span><b id="avail">–</b></div>
+    <div class="m"><span>Zerodha: used in trades</span><b id="used">–</b></div>
+    <div class="m"><span>Bot's paper money</span><b>₹1,00,000</b></div>
+  </div>
+  <div class="alert" id="moneyalert" hidden></div>
+  <div class="actions">
+    <a class="btn pri" href="https://kite.zerodha.com/funds" target="_blank" rel="noopener">Add money in Kite</a>
+    <button class="btn" id="refreshMoney" type="button">Refresh balance</button>
+  </div>
+
+  <h2>Bot scanner · NIFTY 50</h2>
+  <div class="sub" id="scanhelp">The bot buys a stock when it closes above its 20-day high, above its 50-day average, on 1.5× normal volume.</div>
+  <div class="progress" id="prog" hidden><i id="progbar"></i></div>
+  <div class="counts" id="chips" role="group" aria-label="Filter stocks"></div>
+  <div id="scan"><div class="empty">Loading price history for 50 stocks…</div></div>
+
+  <h2>Your Zerodha holdings and positions</h2>
+  <div id="hold"><div class="empty">Loading…</div></div>
+
+  <details><summary>How to read this page</summary>
+  <p><b>Gap to breakout</b>: how far the price must rise to beat its 20-day high. <b>Volume</b>: today's volume so far vs the 20-day average; it builds up through the day, so it looks low in the morning. Statuses: <b>Signal</b> = all three rules met now; <b>Breakout, low volume</b> = price rule met, volume not yet; <b>Near</b> = within 2% and in an uptrend; <b>Watching</b> = uptrend, further away; <b>Downtrend</b> = below 50-day average, never bought. The bot's real decision is taken at its 2:45 PM scan. Prices from your Kite connection. Not investment advice.</p></details>
+</main>
+<script>
+{
+const SYMBOLS = ["RELIANCE","HDFCBANK","ICICIBANK","INFY","TCS","BHARTIARTL","ITC","LT","SBIN","AXISBANK","KOTAKBANK","HINDUNILVR","BAJFINANCE","MARUTI","M&M","SUNPHARMA","HCLTECH","NTPC","TITAN","ULTRACEMCO","ASIANPAINT","POWERGRID","TATASTEEL","ONGC","ADANIENT","ADANIPORTS","BAJAJFINSV","WIPRO","NESTLEIND","JSWSTEEL","COALINDIA","GRASIM","TECHM","HINDALCO","CIPLA","DRREDDY","BAJAJ-AUTO","EICHERMOT","HEROMOTOCO","BRITANNIA","APOLLOHOSP","TATACONSUM","SBILIFE","HDFCLIFE","SHRIRAMFIN","TRENT","BEL","INDUSINDBK","ETERNAL","JIOFIN"];
+const NIFTY = "NSE:NIFTY 50", NIFTY_TOKEN = 256265, K = "Kite";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = (v, d = 2) => Number(v).toLocaleString('en-IN', {minimumFractionDigits: d, maximumFractionDigits: d});
+const inr = v => (v < 0 ? '−₹' : '₹') + Math.abs(Math.round(v)).toLocaleString('en-IN');
+const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + '%';
+const istParts = (d = new Date()) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short', hour12: false}).formatToParts(d).map(p => [p.type, p.value]));
+const istDate = (offsetDays = 0) => { const p = istParts(new Date(Date.now() + offsetDays * 864e5)); return `${p.year}-${p.month}-${p.day}`; };
+const payloadOf = r => { let p = r && r.payload; if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) {} } return p; };
+
+const S = {quotes: null, levels: {}, niftyLv: null, filter: 'all', loaded: 0, err: {}};
+
+/* ---------- clock & market state ---------- */
+function marketState() {
+  const p = istParts(), mins = +p.hour * 60 + +p.minute, wk = !['Sat', 'Sun'].includes(p.weekday);
+  return {open: wk && mins >= 555 && mins <= 930, wk, mins};
+}
+function tickClock() {
+  const p = istParts(), m = marketState();
+  $('clock').textContent = `${p.hour}:${p.minute} IST`;
+  $('mstate').textContent = m.open ? 'Market open' : 'Market closed';
+  $('mdot').className = 'dot' + (m.open ? ' on' : '');
+  const scan = 885; // 14:45
+  let txt;
+  if (m.wk && m.mins < scan) { const d = scan - m.mins; txt = `Today 2:45 PM (in ${d >= 60 ? Math.floor(d / 60) + 'h ' : ''}${d % 60}m)`; }
+  else txt = (p.weekday === 'Fri' || p.weekday === 'Sat') ? 'Monday 2:45 PM' : 'Tomorrow 2:45 PM';
+  $('nextscan').textContent = txt;
+}
+tickClock(); setInterval(tickClock, 20000);
+
+/* ---------- errors ---------- */
+function errText(e) {
+  const c = e && e.code;
+  if (c === 'needs_reauth') return 'Your Kite connection expired. Reconnect Kite in claude.ai Settings → Connectors.';
+  if (c === 'server_not_connected' || c === 'selection_required') return 'Kite isn\'t connected for this page. Add or choose Kite in claude.ai Settings → Connectors.';
+  if (c === 'not_in_manifest' || c === 'approval_required') return 'This page needs your permission to read Kite. Reload the page and choose Allow.';
+  if (c === 'server_unavailable') return 'Kite didn\'t answer just now. It will retry on the next refresh.';
+  const m = String(e && e.message || '');
+  if (/login|session|token|auth/i.test(m)) return 'Your daily Kite login has expired. Ask Claude in chat to "log in to Kite", then reload this page.';
+  return 'Couldn\'t load from Kite: ' + m.slice(0, 160);
+}
+
+/* ---------- levels from daily history ---------- */
+function levelsFrom(rows, today) {
+  const done = rows.filter(r => String(r.date).slice(0, 10) < today);
+  if (done.length < 50) return null;
+  const last20 = done.slice(-20), last49 = done.slice(-49);
+  const atr = (() => { const t = done.slice(-15); let s = 0; for (let i = 1; i < t.length; i++) s += Math.max(t[i].high - t[i].low, Math.abs(t[i].high - t[i - 1].close), Math.abs(t[i].low - t[i - 1].close)); return s / (t.length - 1); })();
+  return {hh20: Math.max(...last20.map(r => r.high)), sum49: last49.reduce((a, r) => a + r.close, 0), vavg: last20.reduce((a, r) => a + r.volume, 0) / 20, atr};
+}
+
+/* ---------- render ---------- */
+const STATUS = {sig: ['Signal', 't-sig'], vol: ['Breakout, low volume', 't-vol'], near: ['Near', 't-near'], watch: ['Watching', 't-watch'], down: ['Downtrend', 't-down'], na: ['No data', 't-watch']};
+function evaluate() {
+  const q = S.quotes; if (!q) return [];
+  return SYMBOLS.map(sym => {
+    const d = q['NSE:' + sym], L = S.levels[sym];
+    if (!d) return {sym, st: 'na'};
+    const ltp = d.last_price, prev = d.ohlc && d.ohlc.close, day = prev ? (ltp - prev) / prev * 100 : 0;
+    if (!L) return {sym, ltp, day, st: 'na'};
+    const ma50 = (L.sum49 + ltp) / 50, gap = (L.hh20 - ltp) / ltp * 100, volx = L.vavg ? d.volume / L.vavg : 0;
+    let st = 'watch';
+    if (ltp <= ma50) st = 'down';
+    else if (ltp > L.hh20) st = volx >= 1.5 ? 'sig' : 'vol';
+    else if (gap <= 2) st = 'near';
+    return {sym, ltp, day, st, gap, volx, hh20: L.hh20, ma50, stop: ltp - 3 * L.atr};
+  });
+}
+function render() {
+  const rows = evaluate();
+  const q = S.quotes;
+  if (q && q[NIFTY]) {
+    const n = q[NIFTY], prev = n.ohlc.close, ch = n.last_price - prev;
+    $('nifty').textContent = num(n.last_price);
+    $('niftychg').textContent = `${ch >= 0 ? '+' : '−'}${num(Math.abs(ch))} (${pct(ch / prev * 100)})`;
+    if (S.niftyLv) {
+      const ma = (S.niftyLv.sum49 + n.last_price) / 50, up = n.last_price > ma; S.marketUp = up;
+      $('trend').innerHTML = up ? '<span class="ok">Up: buying allowed</span>' : '<span class="no">Down: no new buys</span>';
+      $('trendv').textContent = `${num(n.last_price, 0)} vs ${num(ma, 0)}`;
+    }
+  }
+  const c = {sig: 0, vol: 0, near: 0, watch: 0, down: 0};
+  rows.forEach(r => { if (c[r.st] !== undefined) c[r.st]++; });
+  $('nsig').textContent = rows.length ? `${c.sig} signal${c.sig === 1 ? '' : 's'} · ${c.near} near` : '–';
+  if (q && q[NIFTY]) {
+    const n = q[NIFTY], dch = (n.last_price - n.ohlc.close) / n.ohlc.close * 100;
+    $('title').textContent = `NIFTY ${dch >= 0 ? 'up' : 'down'} ${Math.abs(dch).toFixed(1)}% · ${c.sig + c.vol} stock${c.sig + c.vol === 1 ? '' : 's'} above 20-day high, ${c.near} near`;
+  }
+  const filters = [['all', `All ${rows.length || 50}`], ['hot', `Signals & near ${c.sig + c.vol + c.near}`], ['gain', 'Top gainers'], ['lose', 'Top losers'], ['down', `Downtrend ${c.down}`]];
+  $('chips').innerHTML = filters.map(([k, l]) => `<button class="chip" type="button" data-f="${k}" aria-pressed="${S.filter === k}">${esc(l)}</button>`).join('');
+  if (!rows.length) return;
+  const rank = {sig: 0, vol: 1, near: 2, watch: 3, down: 4, na: 5};
+  let list = rows.slice();
+  if (S.filter === 'hot') list = list.filter(r => ['sig', 'vol', 'near'].includes(r.st));
+  if (S.filter === 'down') list = list.filter(r => r.st === 'down');
+  if (S.filter === 'gain') list.sort((a, b) => (b.day ?? -99) - (a.day ?? -99));
+  else if (S.filter === 'lose') list.sort((a, b) => (a.day ?? 99) - (b.day ?? 99));
+  else list.sort((a, b) => rank[a.st] - rank[b.st] || (a.gap ?? 99) - (b.gap ?? 99));
+  if (!list.length) { $('scan').innerHTML = '<div class="empty">No stocks in this group right now.</div>'; return; }
+  const head = ['Stock', 'Price', 'Today', 'Gap to breakout', 'Volume', 'Status'];
+  $('scan').innerHTML = `<table class="stack"><thead><tr>${head.map((h, i) => `<th class="${[1, 2, 4].includes(i) ? 'n' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${list.map(r => {
+    let [lbl, cls] = STATUS[r.st];
+    if (r.st === 'sig' && S.marketUp === false) lbl = 'Signal · market down';
+    const g = r.gap == null ? '' : r.gap <= 0 ? `<div class="gap"><div class="bar"><i style="left:0;background:var(--up)"></i></div><b class="ok">above</b></div>`
+      : `<div class="gap"><div class="bar"><i style="width:${Math.max(4, 100 - Math.min(r.gap, 10) * 10)}%;left:0;right:auto;background:${r.st === 'down' ? 'var(--dn)' : r.st === 'near' ? 'var(--y)' : 'var(--mut)'}"></i></div><b>${r.gap.toFixed(1)}%</b></div>`;
+    return `<tr><td data-l="Stock"><b>${esc(r.sym)}</b></td><td class="n" data-l="Price">${r.ltp != null ? num(r.ltp) : '–'}</td>
+      <td class="n ${r.day > 0 ? 'ok' : r.day < 0 ? 'no' : ''}" data-l="Today">${r.day != null ? pct(r.day) : '–'}</td>
+      <td data-l="Gap to breakout">${g}</td><td class="n" data-l="Volume">${r.volx != null ? r.volx.toFixed(1) + '×' : '–'}</td>
+      <td data-l="Status"><span class="tag ${cls}">${lbl}</span></td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+$('chips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { S.filter = b.dataset.f; render(); } });
+
+/* ---------- NIFTY sparkline ---------- */
+let spark = [];
+const svg = $('spark');
+function drawSpark() {
+  const W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || spark.length < 2) { svg.innerHTML = ''; return; }
+  const ys = spark.map(p => p.close), prev = S.quotes && S.quotes[NIFTY] ? S.quotes[NIFTY].ohlc.close : ys[0];
+  const lo = Math.min(prev, ...ys), hi = Math.max(prev, ...ys), rng = (hi - lo) || 1, T = 6, B = 18;
+  const x = i => i / 74 * W, y = v => T + (hi - v) / rng * (H - T - B);
+  const pts = ys.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const t = i => String(spark[i].date).slice(11, 16);
+  svg.innerHTML = `<line x1="0" x2="${W}" y1="${y(prev)}" y2="${y(prev)}" stroke="#101418" stroke-dasharray="3 4" opacity=".45"/>
+    <text x="${W}" y="${y(prev) - 4}" text-anchor="end" font-size="11" fill="#101418" opacity=".7">prev close</text>
+    <polyline points="${pts}" fill="none" stroke="#101418" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="${x(ys.length - 1)}" cy="${y(ys[ys.length - 1])}" r="4" fill="#101418"/>
+    <text x="0" y="${H - 3}" font-size="11" fill="#101418" opacity=".7">${esc(t(0))}</text><text x="${W}" y="${H - 3}" font-size="11" fill="#101418" opacity=".7" text-anchor="end">15:25</text>`;
+}
+const sro = new ResizeObserver(drawSpark); sro.observe(svg);
+
+/* ---------- money & holdings ---------- */
+function renderMargins(p) {
+  const eq = p && p.equity;
+  if (!eq) return;
+  $('avail').textContent = inr(eq.net || 0);
+  $('used').textContent = inr((eq.utilised && (eq.utilised.debits || 0)) || 0);
+  const al = $('moneyalert');
+  if (eq.enabled === false) { al.hidden = false; al.textContent = 'Your Zerodha account is still being activated at the exchanges, so adding money and trading are locked for now. Zerodha will notify you when it is active.'; }
+  else al.hidden = true;
+}
+function renderHold(h, pos) {
+  const rows = [];
+  (h || []).forEach(x => rows.push([x.tradingsymbol, 'Holding', x.quantity, x.average_price, x.last_price, x.pnl]));
+  (pos || []).filter(x => x.quantity && (!x.view || x.view === 'net')).forEach(x => rows.push([x.tradingsymbol, 'Position (' + x.product + ')', x.quantity, x.average_price, x.last_price, x.pnl]));
+  if (!rows.length) { $('hold').innerHTML = '<div class="empty">No real holdings or open positions in your Zerodha account yet.</div>'; return; }
+  $('hold').innerHTML = `<table class="stack"><thead><tr><th>Stock</th><th>Type</th><th class="n">Qty</th><th class="n">Avg price</th><th class="n">Now</th><th class="n">P&amp;L</th></tr></thead><tbody>${rows.map(r =>
+    `<tr><td data-l="Stock"><b>${esc(r[0])}</b></td><td data-l="Type">${esc(r[1])}</td><td class="n" data-l="Qty">${esc(r[2])}</td><td class="n" data-l="Avg price">${num(r[3])}</td><td class="n" data-l="Now">${num(r[4])}</td><td class="n ${r[5] >= 0 ? 'ok' : 'no'}" data-l="P&L"><b>${inr(r[5])}</b></td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- boot ---------- */
+(async () => {
+  let mcp = null;
+  try { mcp = await claude.use('mcp'); } catch (e) {}
+  if (!mcp) {
+    $('title').textContent = 'Open this page in Claude to see live data';
+    $('pagealert').hidden = false;
+    $('pagealert').textContent = 'Live prices come from your Kite connection, which only works when this page is opened inside Claude.';
+    $('scan').innerHTML = '<div class="empty">Live scanner unavailable in this view.</div>'; $('hold').innerHTML = '';
+    return;
+  }
+  const showPageErr = e => { $('pagealert').hidden = false; $('pagealert').textContent = errText(e); };
+
+  // live quotes for all 50 + NIFTY, every 60 s
+  const instruments = [NIFTY, ...SYMBOLS.map(s => 'NSE:' + s)];
+  const unQ = mcp.watchTool(K, 'market', {mode: 'quote', instruments}, ev => {
+    if (ev.type === 'error') { showPageErr(ev.error); if (['needs_reauth', 'server_not_connected', 'not_in_manifest', 'blocked_by_policy', 'approval_required'].includes(ev.error.code)) { S.quotes = null; render(); } return; }
+    const p = payloadOf(ev.result); if (!p || !p.data) return;
+    S.quotes = p.data; $('pagealert').hidden = true;
+    const at = ev.result.cache ? new Date(ev.result.cache.storedAt) : new Date();
+    const ip = istParts(at); $('fresh').textContent = `Prices updated ${ip.hour}:${ip.minute}:${ip.second}`;
+    render(); drawSpark();
+    if (!S.started) { S.started = true; loadLevels(); loadSpark(); }
+  }, {refetchInterval: 60000});
+
+  // NIFTY intraday line, every 5 min
+  async function loadSpark() {
+    try {
+      const r = await mcp.callTool(K, 'market', {mode: 'historical', instrument_token: NIFTY_TOKEN, interval: '5minute', from_date: istDate(), to_date: istDate()}, {cache: {staleTime: 240000, gcTime: 600000}});
+      const p = payloadOf(r); spark = (p && p.data) || []; drawSpark();
+    } catch (e) {}
+    setTimeout(loadSpark, 300000);
+  }
+
+  // 20-day high / 50-day average / volume averages for each stock (cached 6 h)
+  async function loadLevels() {
+    const today = istDate(), from = istDate(-120);
+    const hist = token => mcp.callTool(K, 'market', {mode: 'historical', instrument_token: token, interval: 'day', from_date: from, to_date: today}, {cache: {staleTime: 6 * 3600e3, gcTime: 24 * 3600e3}}).then(r => (payloadOf(r) || {}).data || []);
+    try { S.niftyLv = levelsFrom(await hist(NIFTY_TOKEN), today); render(); } catch (e) {}
+    const queue = SYMBOLS.filter(s => S.quotes['NSE:' + s]);
+    $('prog').hidden = false;
+    const worker = async () => {
+      while (queue.length) {
+        const sym = queue.shift();
+        try { S.levels[sym] = levelsFrom(await hist(S.quotes['NSE:' + sym].instrument_token), today); }
+        catch (e) { if (e && e.retryable) { await new Promise(r => setTimeout(r, 1500 + Math.random() * 1500)); try { S.levels[sym] = levelsFrom(await hist(S.quotes['NSE:' + sym].instrument_token), today); } catch (e2) {} } }
+        S.loaded++; $('progbar').style.width = (S.loaded / SYMBOLS.length * 100) + '%';
+        if (S.loaded % 5 === 0) render();
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    $('prog').hidden = true; render();
+  }
+
+  // money
+  const unM = mcp.watchTool(K, 'portfolio', {mode: 'margins'}, ev => {
+    if (ev.type === 'error') { $('moneyalert').hidden = false; $('moneyalert').textContent = errText(ev.error); return; }
+    renderMargins(payloadOf(ev.result));
+  }, {refetchInterval: 60000});
+  $('refreshMoney').addEventListener('click', async () => {
+    try { renderMargins(payloadOf(await mcp.callTool(K, 'portfolio', {mode: 'margins'}, {cache: {refresh: true, staleTime: 0, gcTime: 60000}}))); }
+    catch (e) { $('moneyalert').hidden = false; $('moneyalert').textContent = errText(e); }
+  });
+
+  // holdings + positions
+  let H = [], P = [];
+  const onHP = which => ev => {
+    if (ev.type === 'error') { $('hold').innerHTML = `<div class="empty">${esc(errText(ev.error))}</div>`; return; }
+    const p = payloadOf(ev.result); if (which === 'h') H = (p && p.data) || []; else P = (p && p.data) || [];
+    renderHold(H, P);
+  };
+  const unH = mcp.watchTool(K, 'portfolio', {mode: 'holdings', type: 'full'}, onHP('h'), {refetchInterval: 120000});
+  const unP = mcp.watchTool(K, 'portfolio', {mode: 'positions'}, onHP('p'), {refetchInterval: 60000});
+})();
+}
+</script></body></html>
