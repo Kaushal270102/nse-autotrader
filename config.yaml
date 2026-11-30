@@ -1,0 +1,47 @@
+# NSE AutoTrader settings. Amounts are in rupees. Times are IST.
+# Secrets (API key, password) go in the .env file, NOT here.
+
+mode: paper            # paper = fake money | live = real orders on Zerodha
+data_source: kite      # kite (needs ₹500/month Connect plan) | yahoo (free, delayed; paper only)
+capital: 100000        # money the bot is allowed to use
+
+limits:
+  max_daily_loss: 1500           # stop all new trades for the day after this loss
+  max_capital_per_trade_pct: 25  # never put more than this % of capital in one stock
+  square_off_on_daily_loss: true # also close intraday positions when the limit is hit
+
+intraday:                # Opening Range Breakout on 5-minute candles, MIS product
+  enabled: false         # OFF: backtest on 50 stocks was break-even after charges (see README)
+  risk_per_trade: 500    # max loss if the stop is hit (decides quantity)
+  max_trades_per_day: 3
+  orb_minutes: 15        # opening range = 9:15 to 9:30
+  entry_until: "14:30"   # no new intraday entries after this
+  square_off: "15:10"    # close all intraday positions (Zerodha auto-squares ~15:20)
+  target_r: 2            # target = 2 x risk
+  min_volume_ratio: 1.5  # breakout candle volume vs 5-day average
+  max_range_pct: 2.0     # skip stocks whose opening range is too wide
+  allow_short: false
+
+swing:                   # 20-day breakout in an uptrend, CNC (delivery) product
+  enabled: true
+  risk_per_trade: 1000
+  max_open_positions: 3
+  breakout_days: 20
+  trend_dma: 50
+  atr_stop_mult: 3.0     # stop = entry - 3 x ATR(14)   (backtest-tuned, was 2)
+  target_r: 2            # (backtest-tuned, was 3)
+  max_hold_days: 20      # exit after this many trading days if neither stop nor target hit (was 10)
+  market_filter: true    # only buy when NIFTY 50 is above its 50-day average
+  scan_time: "15:15"     # scan near the close on today's daily candle
+  min_volume_ratio: 1.5
+
+costs_pct:               # approx. round-trip charges (brokerage+STT+fees), used in P&L estimates/backtest
+  intraday: 0.06
+  swing: 0.25
+
+watchlist: nifty50.txt
+holidays: []             # add NSE trading holidays as "YYYY-MM-DD" (from nseindia.com)
+
+dashboard:
+  host: 0.0.0.0
+  port: 8000

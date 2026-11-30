@@ -1,0 +1,6 @@
+.env
+.venv/
+trader.db
+backtest_*.csv
+__pycache__/
+.pytest_cache/
