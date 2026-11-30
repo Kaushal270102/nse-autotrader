@@ -97,7 +97,7 @@ details{margin-top:28px;color:var(--mut);font-size:14px}summary{cursor:pointer;f
       <div class="kv"><span>NIFTY 50 vs 50-day average</span><b id="trendv">–</b></div>
       <div class="kv"><span>Breakouts right now</span><b id="nsig">–</b></div>
       <div class="kv"><span>Next bot scan</span><b id="nextscan">–</b></div>
-      <div class="kv"><span>Bot mode</span><b>Paper (fake money)</b></div>
+      <div class="kv"><span>Bots</span><b>2:45 PM + all-day (paper)</b></div>
     </div>
   </section>
 
@@ -105,7 +105,7 @@ details{margin-top:28px;color:var(--mut);font-size:14px}summary{cursor:pointer;f
   <div class="money">
     <div class="m"><span>Zerodha: available to trade</span><b id="avail">–</b></div>
     <div class="m"><span>Zerodha: used in trades</span><b id="used">–</b></div>
-    <div class="m"><span>Bot's paper money (starting)</span><b>₹1,00,000</b><a href="https://github.com/Kaushal270102/nse-autotrader/blob/main/DASHBOARD.md" target="_blank" rel="noopener" style="font-size:13px;color:var(--blue)">See paper trades and P&amp;L</a></div>
+    <div class="m"><span>Each paper bot starts with</span><b>₹20,000</b><a href="https://github.com/Kaushal270102/nse-autotrader/blob/main/DASHBOARD.md" target="_blank" rel="noopener" style="font-size:13px;color:var(--blue)">See both bots' trades and P&amp;L</a></div>
   </div>
   <div class="alert" id="moneyalert" hidden></div>
   <div class="actions">
@@ -115,17 +115,17 @@ details{margin-top:28px;color:var(--mut);font-size:14px}summary{cursor:pointer;f
 
   <h2>The bot's plan</h2>
   <div class="card">
-    <p style="margin:0">With <b>₹1,00,000</b> of paper money, the bot holds <b>at most 3 stocks</b> at a time and puts <b>at most ₹25,000</b> in any one. The rest stays in cash. On every trade it plans to lose <b>no more than ₹1,000</b> (1% of the money) and aims to make <b>₹2,000</b>.</p>
-    <div class="alloc" aria-label="How the money is split"><div class="slot" style="flex:25">Stock 1<br>up to ₹25k</div><div class="slot" style="flex:25">Stock 2<br>up to ₹25k</div><div class="slot" style="flex:25">Stock 3<br>up to ₹25k</div><div class="cash" style="flex:25">Cash<br>₹25k+</div></div>
+    <p style="margin:0">Two paper bots run side by side, each with <b>₹20,000</b>. Each holds <b>at most 3 stocks</b> at a time and puts <b>at most ₹6,500</b> in any one; the rest stays in cash. On every trade it plans to lose <b>about ₹200</b> (1% of the money) and aims to make <b>about ₹400</b>. The <b>2:45 PM bot</b> buys once a day near the close; the <b>all-day bot</b> checks every 15 minutes and buys the moment a stock crosses its 20-day high.</p>
+    <div class="alloc" aria-label="How the money is split"><div class="slot" style="flex:6.5">Stock 1<br>≤ ₹6.5k</div><div class="slot" style="flex:6.5">Stock 2<br>≤ ₹6.5k</div><div class="slot" style="flex:6.5">Stock 3<br>≤ ₹6.5k</div><div class="cash" style="flex:2.5">Cash</div></div>
     <ol class="steps">
-      <li><b>2:45 PM, every weekday</b>Checks NIFTY 50 is above its 50-day average. If not, it buys nothing that day.</li>
+      <li><b>Check the market</b>Only buys while NIFTY 50 is above its 50-day average. The 2:45 PM bot checks once a day; the all-day bot every 15 minutes from 9:30.</li>
       <li><b>Find breakouts</b>Buys a stock closing above its 20-day high on 1.5× normal volume, while it is above its own 50-day average.</li>
-      <li><b>Size the trade</b>Shares = ₹1,000 ÷ (price − stop). Stop = 3 × the stock's average daily move below the buy price.</li>
-      <li><b>If price rises to the target</b>Sells for about +₹2,000 (target = 2 × the risk above the buy price).</li>
-      <li><b>If price falls to the stop</b>Sells for about −₹1,000. The loss is capped.</li>
+      <li><b>Size the trade</b>Shares = ₹200 ÷ (price − stop). Stop = 3 × the stock's average daily move below the buy price.</li>
+      <li><b>If price rises to the target</b>Sells for about +₹400 (target = 2 × the risk above the buy price).</li>
+      <li><b>If price falls to the stop</b>Sells for about −₹200. The loss is capped (a gap down can make it worse).</li>
       <li><b>If neither in 20 trading days</b>Sells at that day's price, whatever it is, and frees the slot.</li>
     </ol>
-    <div class="bt">Backtest of these rules (Dec 2023 – Nov 2026): 450 trades, 49% winners, +₹18,955 total after charges, worst dip −₹33,236. Past results, not a promise. Tap any stock below to see its chart and its exact trade plan.</div>
+    <div class="bt"><b style="color:var(--dn)">Honest backtest with ₹20,000</b> (Dec 2023 – Nov 2026, all charges incl. ₹16 per sale): 2:45 PM bot −₹1,637, all-day bot −₹394. Small trades get eaten by fixed fees, so treat this as practice. Tap any stock below to see its chart and its exact trade plan.</div>
   </div>
 
   <h2>Bot scanner · NIFTY 50</h2>
@@ -276,7 +276,7 @@ function mini(r) {
 function planFor(r) {
   const L = r.L, entry = (r.st === 'sig' || r.st === 'vol') ? r.ltp : Math.max(r.hh20, r.ltp);
   const stop = entry - 3 * r.atr, risk1 = entry - stop, target = entry + 2 * risk1;
-  const qty = Math.max(0, Math.min(Math.floor(1000 / risk1), Math.floor(25000 / entry)));
+  const qty = Math.max(0, Math.min(Math.floor(200 / risk1), Math.floor(6500 / entry)));
   return {entry, stop, target, qty, invest: qty * entry, loss: qty * risk1 + 0.0025 * qty * entry, gain: qty * (target - entry) - 0.0025 * qty * entry};
 }
 function detail(r) {
@@ -294,7 +294,7 @@ function detail(r) {
     <div class="legend"><span><i style="background:var(--ink)"></i>Price</span><span><i style="background:var(--blue)"></i>50-day average</span><span><i style="background:#d9a800"></i>20-day high (buy level)</span><span><i style="background:var(--up)"></i>Target</span><span><i style="background:var(--dn)"></i>Stop</span></div></div>
     <div class="plan"><h4>${esc(r.sym)}: ${esc(STATUS[r.st][0])}</h4><p>${esc(why)}</p>
     <h4>${esc(head)}</h4>
-    <p>Buy <b>${P.qty} shares</b> at about ₹${num(P.entry)} = <b>${inr(P.invest)}</b> (${(P.invest / 1000).toFixed(0)}% of the paper money).</p>
+    <p>Buy <b>${P.qty} shares</b> at about ₹${num(P.entry)} = <b>${inr(P.invest)}</b> (${(P.invest / 200).toFixed(0)}% of the ₹20,000).</p>
     <div class="scn"><div><span>Rises to target ₹${num(P.target)}</span><b class="ok">+${inr(P.gain)}</b></div>
     <div><span>Falls to stop ₹${num(P.stop)}</span><b class="no">−${inr(P.loss).replace('₹', '₹')}</b></div>
     <div><span>Neither within 20 trading days</span><b style="white-space:normal;text-align:right">Sold at that day's price</b></div></div>
