@@ -11,7 +11,15 @@ A fully automatic trading bot for NSE stocks on Zerodha, with a web dashboard.
 
 ---
 
-## How a trading day works
+## Free paper trading on GitHub (no server)
+A GitHub Actions job runs **every weekday at about 14:45 IST** on GitHub's computers. It costs nothing and needs no setup.
+- It checks open paper trades for stop, target or time exit, scans the Nifty 50, and opens new paper trades.
+- Results go to **[DASHBOARD.md](DASHBOARD.md)**. Open it in the GitHub app.
+- To run it by hand: Actions → *Daily paper trading* → **Run workflow**.
+
+Live trading still needs the server below. SEBI requires a static IP for API orders, and GitHub's computers don't have one.
+
+## How a trading day works (live server)
 
 | Time (IST) | What happens |
 |---|---|
