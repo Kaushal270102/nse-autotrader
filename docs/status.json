@@ -1,5 +1,5 @@
 {
- "updated": "01 Dec 15:15",
+ "updated": "01 Dec 15:20",
  "market": "in",
  "cur": "₹",
  "capital": 20000,
@@ -10,7 +10,7 @@
   {
    "name": "2:45 PM bot",
    "booked": 0,
-   "last_run": "01 Dec 14:45",
+   "last_run": "01 Dec 15:20",
    "kpi": {
     "total": -6.77,
     "booked": 0,
