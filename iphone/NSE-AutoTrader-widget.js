@@ -1,14 +1,19 @@
-// NSE AutoTrader · iPhone home-screen widget (for the free "Scriptable" app)
-// Shows NIFTY 50 and both paper bots' live P&L. Large widget also lists every position.
-// Positions come from your public GitHub repo (docs/status.json); live prices from Yahoo Finance (may lag a few minutes).
+// AutoTrader · iPhone home-screen widget (for the free "Scriptable" app)
+// Shows India + US: index moves, each paper bot's live P&L, and a combined total in rupees.
+// Large size also lists every open position. Tapping the widget opens the overview dashboard.
+// Positions come from the public GitHub repo; live prices from Yahoo Finance (may lag a few minutes).
 
 const REPO = "Kaushal270102/nse-autotrader";
+const DASHBOARD = "https://kaushal270102.github.io/nse-autotrader/";
+const MARKETS = [
+  { key: "in", name: "India", file: "docs/status.json", index: "^NSEI", indexName: "NIFTY", suffix: ".NS", cur: "₹" },
+  { key: "us", name: "US", file: "docs/us/status.json", index: "^GSPC", indexName: "S&P", suffix: "", cur: "$" },
+];
 
-// ---------- bot positions (public repo, no key needed) ----------
-async function getStatus() {
-  const r = new Request(`https://raw.githubusercontent.com/${REPO}/main/docs/status.json?t=${Date.now()}`);
+async function getStatus(file) {
+  const r = new Request(`https://raw.githubusercontent.com/${REPO}/main/${file}?t=${Date.now()}`);
   const txt = await r.loadString();
-  if (r.response.statusCode !== 200) throw new Error(`GitHub ${r.response.statusCode} (is the repo public?)`);
+  if (r.response.statusCode !== 200) throw new Error(`GitHub ${r.response.statusCode}`);
   return JSON.parse(txt);
 }
 
@@ -21,7 +26,10 @@ async function quote(sym) {
 }
 
 // ---------- helpers ----------
-const inr = v => (v < 0 ? "−₹" : "₹") + Math.abs(Math.round(v)).toLocaleString("en-IN");
+const money = (v, cur) => {
+  const d = cur === "$" ? 2 : 0;
+  return (v < 0 ? "−" : "") + cur + Math.abs(v).toLocaleString(cur === "$" ? "en-US" : "en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
+};
 const C = {
   bg: Color.dynamic(new Color("#ffffff"), new Color("#101418")),
   ink: Color.dynamic(new Color("#101418"), new Color("#eef1f4")),
@@ -36,7 +44,7 @@ function text(stack, s, size, weight = "regular", color = C.ink) {
   t.font = weight === "bold" ? Font.boldSystemFont(size) : weight === "semi" ? Font.semiboldSystemFont(size) : Font.systemFont(size);
   t.textColor = color;
   t.lineLimit = 1;
-  t.minimumScaleFactor = 0.7;
+  t.minimumScaleFactor = 0.6;
   return t;
 }
 
@@ -45,65 +53,87 @@ async function build() {
   const w = new ListWidget();
   w.backgroundColor = C.bg;
   w.setPadding(12, 14, 12, 14);
-  w.url = `https://github.com/${REPO}/blob/main/DASHBOARD.md`;
+  w.url = DASHBOARD; // tap opens the overview dashboard
   w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
   const fam = config.widgetFamily || "large";
 
-  let st;
-  try { st = await getStatus(); }
-  catch (e) { text(w, "Couldn't read the bots: " + e.message, 12, "regular", C.dn); return w; }
-
-  const syms = [...new Set(st.bots.flatMap(b => b.positions.map(p => p.sym)))];
+  // load both markets
+  const data = await Promise.all(MARKETS.map(async m => {
+    try { return { ...m, st: await getStatus(m.file) }; } catch (e) { return { ...m, err: e.message }; }
+  }));
+  const syms = ["^NSEI", "^GSPC", "USDINR=X"];
+  for (const d of data) if (d.st) for (const b of d.st.bots) for (const p of b.positions) syms.push(p.sym + d.suffix);
   const px = {};
-  await Promise.all(["^NSEI", ...syms.map(s => s + ".NS")].map(async s => { try { px[s] = await quote(s); } catch (e) {} }));
+  await Promise.all([...new Set(syms)].map(async s => { try { px[s] = await quote(s); } catch (e) {} }));
+  const fx = px["USDINR=X"] ? px["USDINR=X"].price : 92.3;
 
-  // header: NIFTY
-  const h = w.addStack(); h.centerAlignContent();
-  const nf = px["^NSEI"];
-  const hs = h.addStack(); hs.backgroundColor = C.y; hs.cornerRadius = 6; hs.setPadding(2, 6, 2, 6);
-  text(hs, "NIFTY", 11, "bold", new Color("#101418"));
-  h.addSpacer(6);
-  if (nf) {
-    const ch = (nf.price - nf.prev) / nf.prev * 100;
-    text(h, nf.price.toLocaleString("en-IN", { maximumFractionDigits: 0 }), 14, "bold");
-    h.addSpacer(4);
-    text(h, `${ch >= 0 ? "+" : "−"}${Math.abs(ch).toFixed(2)}%`, 12, "semi", col(ch));
-  } else text(h, "price n/a", 12, "regular", C.mut);
-  w.addSpacer(8);
-
-  // each bot
-  for (const b of st.bots) {
-    let live = 0, inv = 0, missing = false;
-    for (const p of b.positions) {
-      const q = px[p.sym + ".NS"];
-      inv += p.entry * p.qty;
-      if (!q) { missing = true; continue; }
-      live += (q.price - p.entry) * p.qty - st.pct / 100 * p.entry * p.qty - st.flat;
-    }
-    const total = b.booked + live;
-    const row = w.addStack(); row.centerAlignContent();
-    text(row, fam === "small" ? b.name.replace(" bot", "") : b.name, 13, "semi");
-    row.addSpacer();
-    text(row, inr(total) + (missing ? "*" : ""), fam === "small" ? 15 : 17, "bold", col(total));
-    const sub = w.addStack();
-    text(sub, `${b.positions.length}/3 stocks · invested ${inr(inv)}`, 11, "regular", C.mut);
-    if (fam === "large") {
+  // work out live P&L per bot
+  let grand = 0;
+  for (const d of data) {
+    if (!d.st) continue;
+    d.total = 0;
+    for (const b of d.st.bots) {
+      let live = 0;
+      b.rows = [];
       for (const p of b.positions) {
-        const q = px[p.sym + ".NS"]; const r = w.addStack(); r.setPadding(2, 8, 0, 0);
-        const pl = q ? (q.price - p.entry) * p.qty - st.pct / 100 * p.entry * p.qty - st.flat : null;
-        text(r, `${p.sym} ×${p.qty}`, 12, "semi"); r.addSpacer();
-        text(r, q ? `${q.price.toFixed(2)}  ${inr(pl)}` : "–", 12, "regular", pl == null ? C.mut : col(pl));
-        const r2 = w.addStack(); r2.setPadding(0, 8, 0, 0);
-        text(r2, `stop ${p.stop}  ·  target ${p.target}`, 10, "regular", C.mut);
+        const q = px[p.sym + d.suffix];
+        const pl = q ? (q.price - p.entry) * p.qty - d.st.pct / 100 * p.entry * p.qty - d.st.flat : null;
+        if (pl != null) live += pl;
+        b.rows.push({ ...p, now: q ? q.price : null, pl });
+      }
+      b.live = b.booked + live;
+      d.total += b.live;
+    }
+    grand += d.cur === "$" ? d.total * fx : d.total;
+  }
+
+  // header: total + indices
+  const h = w.addStack(); h.centerAlignContent();
+  const tag = h.addStack(); tag.backgroundColor = C.y; tag.cornerRadius = 6; tag.setPadding(2, 6, 2, 6);
+  text(tag, "AutoTrader", 11, "bold", new Color("#101418"));
+  h.addSpacer();
+  text(h, money(grand, "₹"), fam === "small" ? 15 : 18, "bold", col(grand));
+  if (fam !== "small") {
+    const ix = w.addStack();
+    for (const d of data) {
+      const q = px[d.index];
+      if (!q) continue;
+      const ch = (q.price - q.prev) / q.prev * 100;
+      text(ix, `${d.indexName} ${q.price.toLocaleString("en-IN", { maximumFractionDigits: 0 })} `, 11, "regular", C.mut);
+      text(ix, `${ch >= 0 ? "+" : "−"}${Math.abs(ch).toFixed(2)}%`, 11, "semi", col(ch));
+      ix.addSpacer(10);
+    }
+  }
+  w.addSpacer(6);
+
+  // each market
+  for (const d of data) {
+    const row = w.addStack(); row.centerAlignContent();
+    text(row, d.name, 14, "bold");
+    row.addSpacer();
+    if (d.err) { text(row, "no data", 12, "regular", C.mut); continue; }
+    text(row, money(d.total, d.cur) + (d.cur === "$" ? `  ≈${money(d.total * fx, "₹")}` : ""), 14, "bold", col(d.total));
+    if (fam === "small") continue;
+    for (const b of d.st.bots) {
+      const r = w.addStack(); r.setPadding(1, 8, 0, 0);
+      text(r, `${b.name.replace(" bot", "")} · ${b.positions.length}/3`, 11, "regular", C.mut);
+      r.addSpacer();
+      text(r, money(b.live, d.cur), 11, "semi", col(b.live));
+      if (fam === "large") {
+        for (const p of b.rows) {
+          const pr = w.addStack(); pr.setPadding(0, 16, 0, 0);
+          text(pr, `${p.sym} ×${+Number(p.qty).toFixed(4)}`, 10, "regular", C.mut);
+          pr.addSpacer();
+          text(pr, p.now == null ? "–" : `${p.now.toFixed(2)}  ${money(p.pl, d.cur)}`, 10, "regular", p.pl == null ? C.mut : col(p.pl));
+        }
       }
     }
-    w.addSpacer(6);
+    w.addSpacer(5);
   }
 
   w.addSpacer();
-  const f = w.addStack();
-  const now = new Date(); const df = new DateFormatter(); df.dateFormat = "HH:mm";
-  text(f, `Prices ${df.string(now)} · bots ran ${st.bots.map(b => b.last_run.split(" ").pop()).join(" / ")}`, 9, "regular", C.mut);
+  const df = new DateFormatter(); df.dateFormat = "HH:mm";
+  text(w, `Updated ${df.string(new Date())} · paper money · tap for dashboard`, 9, "regular", C.mut);
   return w;
 }
 
