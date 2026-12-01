@@ -1,5 +1,5 @@
 {
- "updated": "01 Dec 13:30",
+ "updated": "01 Dec 13:45",
  "market": "us",
  "cur": "$",
  "capital": 216.71,
@@ -28,7 +28,7 @@
   {
    "name": "All-day bot",
    "booked": 0,
-   "last_run": "01 Dec 13:30",
+   "last_run": "01 Dec 13:45",
    "kpi": {
     "total": 0.0,
     "booked": 0,
