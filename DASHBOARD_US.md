@@ -10,7 +10,7 @@ _Updated 01 Dec 2026, 15:45 US Eastern · $216.71 paper money per bot_
 | Closed trades | 0 | 0 |
 | Win rate | – | – |
 | Open positions | 0/3 | 0/3 |
-| Last run | 30 Nov 15:50: S&P 500 below its 50-day average: no buying today. | 01 Dec 15:45: Outside buying hours (09:45–15:45). |
+| Last run | 01 Dec 15:45: S&P 500 below its 50-day average: no buying today. | 01 Dec 15:45: Outside buying hours (09:45–15:45). |
 
 ## Open positions
 _None_
