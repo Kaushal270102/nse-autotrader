@@ -1,5 +1,5 @@
 {
- "updated": "02 Dec 09:45",
+ "updated": "02 Dec 10:00",
  "market": "in",
  "cur": "₹",
  "capital": 20000,
@@ -12,9 +12,9 @@
    "booked": 0,
    "last_run": "01 Dec 15:20",
    "kpi": {
-    "total": -47.97,
+    "total": -51.17,
     "booked": 0,
-    "open": -47.97,
+    "open": -51.17,
     "closed": 0,
     "winrate": "–",
     "positions": 1,
@@ -36,18 +36,18 @@
   {
    "name": "All-day bot",
    "booked": 0,
-   "last_run": "02 Dec 09:45",
+   "last_run": "02 Dec 10:00",
    "kpi": {
-    "total": -152.92000000000002,
+    "total": -167.22,
     "booked": 0,
-    "open": -152.92000000000002,
+    "open": -167.22,
     "closed": 0,
     "winrate": "–",
     "positions": 3,
     "max": 3,
     "cash": 12589.89990234375
    },
-   "note": "Checked 50 stocks at 09:45: 0 new breakout(s).",
+   "note": "Checked 50 stocks at 10:00: 0 new breakout(s).",
    "closed": 0,
    "positions": [
     {
