@@ -10,7 +10,7 @@ _Updated 02 Dec 2026, 14:45 IST · ₹20,000 paper money per bot_
 | Closed trades | 0 | 0 |
 | Win rate | – | – |
 | Open positions | 1/3 | 3/3 |
-| Last run | 01 Dec 15:20: Scanned 50 stocks at 14:45: 0 signal(s). | 02 Dec 14:45: Checked 50 stocks at 14:45: 0 new breakout(s). |
+| Last run | 02 Dec 14:45: Scanned 50 stocks at 14:45: 1 signal(s). | 02 Dec 14:45: Checked 50 stocks at 14:45: 0 new breakout(s). |
 
 ## Open positions
 | Bot | Stock | Qty | Bought | Now | Stop | Target | P&L |
