@@ -67,6 +67,19 @@ td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .lrow{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
 .steps2{font-size:14px;margin-top:10px;display:grid;gap:4px}.steps2 div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line)}
 .steps2 .now{font-weight:800;color:var(--ink)}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:40px;padding:0 14px;border:0;background:var(--bg);color:var(--ink);font:700 14px Manrope,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:#101418;color:#fff}
+:root[data-theme=dark] .seg button[aria-pressed=true]{background:var(--y);color:#101418}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-pressed=true]{background:var(--y);color:#101418}}
+.cfig2{position:relative;height:420px;border:1px solid var(--line);border-radius:14px}.cfig2>svg{position:absolute;inset:0;width:100%;height:100%}
+.igrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.ic{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.ic span{display:block;font-size:12px;color:var(--mut)}.ic b{font-size:18px;white-space:nowrap}.ic small{display:block;font-size:12px;margin-top:2px}
+.exp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.exp div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.exp span{display:block;font-size:12px;color:var(--mut)}.exp b{white-space:nowrap}
+.ana{border-left:4px solid var(--y);padding:4px 0 4px 14px;margin-top:10px}.ana p{margin:0 0 8px}
+@media(max-width:700px){.igrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.exp{grid-template-columns:minmax(0,1fr)}.cfig2{height:360px}}
 @media(max-width:600px){.rgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .botsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
 .bs{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.bs .h{display:flex;justify-content:space-between;gap:8px;font-weight:800}
@@ -123,6 +136,9 @@ details{margin-top:28px;color:var(--mut);font-size:14px}summary{cursor:pointer;f
   <h2>My real trades (Zerodha)</h2>
   <div class="sub" id="realinfo">Real money. Live from your Zerodha account.</div>
   <div id="realtrades" style="margin-top:10px"><div class="empty">Loading your positions…</div></div>
+
+  <h2 id="chead">Chart &amp; analysis</h2>
+  <div id="chartwrap"><div class="empty">Loads when you hold a stock.</div></div>
 
   <h2>Bots' trades, live (paper)</h2>
   <div class="sub" id="posinfo"></div>
@@ -411,10 +427,10 @@ function renderMargins(p) {
 const R = {hold: [], pos: [], gtt: [], q: {}, unq: null, qsyms: ''};
 function realRows() {
   const m = {};
-  const add = (sym, qty, avg, last, close) => { if (!qty) return; const x = m[sym] || (m[sym] = {sym, qty: 0, cost: 0, last, close});
+  const add = (sym, qty, avg, last, close, token) => { if (!qty) return; const x = m[sym] || (m[sym] = {sym, qty: 0, cost: 0, last, close, token});
     x.cost += qty * avg; x.qty += qty; x.last = last ?? x.last; x.close = close ?? x.close; };
-  R.hold.forEach(h => add(h.tradingsymbol, (h.quantity || 0) + (h.t1_quantity || 0), h.average_price, h.last_price, h.close_price));
-  R.pos.filter(p => p.product === 'CNC' && p.quantity > 0 && (!p.view || p.view === 'net')).forEach(p => add(p.tradingsymbol, p.quantity, p.average_price, p.last_price, p.close_price));
+  R.hold.forEach(h => add(h.tradingsymbol, (h.quantity || 0) + (h.t1_quantity || 0), h.average_price, h.last_price, h.close_price, h.instrument_token));
+  R.pos.filter(p => p.product === 'CNC' && p.quantity > 0 && (!p.view || p.view === 'net')).forEach(p => add(p.tradingsymbol, p.quantity, p.average_price, p.last_price, p.close_price, p.instrument_token));
   return Object.values(m).map(x => ({...x, avg: x.cost / x.qty}));
 }
 function stopFor(sym) {
@@ -425,6 +441,7 @@ function stopFor(sym) {
 }
 function renderReal() {
   const rows = realRows();
+  chartUI(rows[0]);
   if (!rows.length) { $('realtrades').innerHTML = '<div class="empty">No real stocks held right now.</div>'; return; }
   const syms = rows.map(r => 'NSE:' + r.sym).sort().join(',');
   if (syms !== R.qsyms && S.mcp) {  // live quotes for held stocks
@@ -457,6 +474,162 @@ function renderReal() {
   }).join('');
 }
 const pct2 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + '%';
+
+/* ---------- chart & analysis for the held stock ---------- */
+const CH = {sym: null, token: null, daily: [], intra: [], range: '3M', type: 'candle', loading: false, err: null};
+const sma = (a, n) => a.map((_, i) => i >= n - 1 ? a.slice(i - n + 1, i + 1).reduce((x, y) => x + y, 0) / n : null);
+const ema = (a, n) => { const k = 2 / (n + 1); let e = null; return a.map(v => (e = e == null ? v : v * k + e * (1 - k))); };
+function rsi(c, n = 14) { let g = 0, l = 0; const out = c.map(() => null);
+  for (let i = 1; i < c.length; i++) { const d = c[i] - c[i - 1], up = Math.max(d, 0), dn = Math.max(-d, 0);
+    if (i <= n) { g += up / n; l += dn / n; if (i === n) out[i] = 100 - 100 / (1 + g / (l || 1e-9)); }
+    else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; out[i] = 100 - 100 / (1 + g / (l || 1e-9)); } }
+  return out; }
+function indicators(rows, live) {
+  const d = rows.slice(); if (live) { const last = d[d.length - 1]; if (last && last.date.slice(0, 10) === live.date) d[d.length - 1] = live; else d.push(live); }
+  const c = d.map(r => r.close), n = c.length, L = n - 1;
+  const s20 = sma(c, 20), s50 = sma(c, 50), s200 = sma(c, 200), r = rsi(c);
+  const e12 = ema(c, 12), e26 = ema(c, 26), macd = c.map((_, i) => e12[i] - e26[i]), sig = ema(macd, 9);
+  const sd20 = c.map((_, i) => i >= 19 ? Math.sqrt(c.slice(i - 19, i + 1).reduce((a, v) => a + (v - s20[i]) ** 2, 0) / 20) : null);
+  const tr = d.map((x, i) => i ? Math.max(x.high - x.low, Math.abs(x.high - d[i - 1].close), Math.abs(x.low - d[i - 1].close)) : x.high - x.low);
+  const atr = tr.slice(-14).reduce((a, v) => a + v, 0) / 14;
+  const lr = c.slice(-61).map((v, i, a) => i ? Math.log(v / a[i - 1]) : null).filter(v => v != null);
+  const mu = lr.reduce((a, v) => a + v, 0) / lr.length, sigma = Math.sqrt(lr.reduce((a, v) => a + (v - mu) ** 2, 0) / (lr.length - 1));
+  const hh20 = Math.max(...d.slice(-21, -1).map(x => x.high)), ll20 = Math.min(...d.slice(-21, -1).map(x => x.low));
+  const vavg = d.slice(-21, -1).reduce((a, x) => a + x.volume, 0) / 20;
+  return {d, c, s20, s50, s200, r, macd, sig, up: s20.map((m, i) => m == null ? null : m + 2 * sd20[i]), lo: s20.map((m, i) => m == null ? null : m - 2 * sd20[i]),
+    last: c[L], S20: s20[L], S50: s50[L], S200: s200[L], RSI: r[L], MACD: macd[L], SIG: sig[L], MACDp: macd[L - 1] - sig[L - 1], UP: s20[L] + 2 * sd20[L], LO: s20[L] - 2 * sd20[L],
+    atr, sigma, hh20, ll20, vavg, vol: d[L].volume, ret5: c[L] / c[L - 5] - 1, ret21: c[L] / c[L - 21] - 1, hi52: Math.max(...d.slice(-250).map(x => x.high)), lo52: Math.min(...d.slice(-250).map(x => x.low))};
+}
+function chartUI(row) {
+  if (!row) { $('chartwrap').innerHTML = '<div class="empty">Loads when you hold a stock.</div>'; return; }
+  if (CH.sym !== row.sym) { CH.sym = row.sym; CH.token = row.token; CH.daily = []; CH.intra = []; loadChart(); }
+  $('chead').textContent = 'Chart & analysis · ' + row.sym;
+  if (!$('cmain')) {
+    $('chartwrap').innerHTML = `<div class="ctrl"><div class="seg" id="crange">${['1D', '3M', '6M', '1Y'].map(k => `<button type="button" data-r="${k}">${k === '1D' ? 'Today' : k}</button>`).join('')}</div>
+      <div class="seg" id="ctype"><button type="button" data-t="candle">Candles</button><button type="button" data-t="line">Line</button></div></div>
+      <div class="cfig2"><svg id="cmain" role="img" aria-label="Price chart"></svg></div>
+      <div class="legend" id="clegend"></div>
+      <div class="igrid" id="ind"></div>
+      <h3 style="margin:18px 0 0">Expected movement</h3><div class="sub" id="expnote"></div><div class="exp" id="exp"></div>
+      <h3 style="margin:18px 0 0">What's happening</h3><div class="ana" id="ana"></div>`;
+    $('crange').onclick = e => { const b = e.target.closest('[data-r]'); if (b) { CH.range = b.dataset.r; drawChart(); } };
+    $('ctype').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { CH.type = b.dataset.t; drawChart(); } };
+    new ResizeObserver(() => drawChart()).observe($('cmain'));
+  }
+  drawChart(); renderAnalysis(row);
+}
+async function loadChart() {
+  if (!S.mcp || !CH.token || CH.loading) return; CH.loading = true;
+  const today = istDate();
+  try {
+    const [d, i] = await Promise.all([
+      S.mcp.callTool(K, 'market', {mode: 'historical', instrument_token: CH.token, interval: 'day', from_date: istDate(-420), to_date: today}, {cache: {staleTime: 6 * 3600e3, gcTime: 24 * 3600e3}}),
+      S.mcp.callTool(K, 'market', {mode: 'historical', instrument_token: CH.token, interval: '5minute', from_date: today, to_date: today}, {cache: {staleTime: 90e3, gcTime: 600e3}})]);
+    CH.daily = ((payloadOf(d) || {}).data || []).map(r => ({...r, date: String(r.date)}));
+    CH.intra = ((payloadOf(i) || {}).data || []).map(r => ({...r, date: String(r.date)}));
+    CH.err = null;
+  } catch (e) { CH.err = errText(e); }
+  CH.loading = false; renderReal();
+  setTimeout(loadChart, 120000);
+}
+function liveBar(row) {
+  const q = R.q['NSE:' + row.sym]; if (!q) return null;
+  return {date: istDate(), open: q.ohlc.open, high: Math.max(q.ohlc.high, q.last_price), low: Math.min(q.ohlc.low, q.last_price), close: q.last_price, volume: q.volume || 0};
+}
+function drawChart() {
+  const svg = $('cmain'); if (!svg) return;
+  const row = realRows().find(r => r.sym === CH.sym); if (!row) return;
+  document.querySelectorAll('#crange button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === CH.range));
+  document.querySelectorAll('#ctype button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === CH.type));
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  if (CH.err) { svg.innerHTML = `<text x="16" y="30" font-size="14" fill="var(--dn)">${esc(CH.err)}</text>`; return; }
+  const live = liveBar(row);
+  let bars, I = null;
+  if (CH.range === '1D') { bars = CH.intra.slice(); }
+  else { if (CH.daily.length < 30) { svg.innerHTML = `<text x="16" y="30" font-size="14" fill="var(--mut)">Loading price history…</text>`; return; }
+    I = indicators(CH.daily, live); const n = {'3M': 63, '6M': 126, '1Y': 250}[CH.range]; bars = I.d.slice(-n); }
+  if (!bars.length) { svg.innerHTML = `<text x="16" y="30" font-size="14" fill="var(--mut)">No 5-minute data for today yet.</text>`; return; }
+  const off = I ? I.d.length - bars.length : 0, at = (arr, k) => arr ? arr[off + k] : null;
+  const g = stopFor(row.sym), stop = g ? g.stop : null, step = row.avg * 1.05;
+  const levels = [[row.avg, 'var(--mut)', 'Bought'], [stop, 'var(--dn)', 'Stop'], [step, 'var(--up)', '+5% step']].filter(l => l[0] != null);
+  const vals = bars.flatMap(b => [b.high, b.low]).concat(levels.map(l => l[0]));
+  if (I) bars.forEach((_, k) => [at(I.s20, k), at(I.s50, k), at(I.s200, k)].forEach(v => v != null && vals.push(v)));
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
+  const small = W < 560, Rm = small ? 62 : 84, T = 10, VH = Math.round(H * 0.16), B = 22, PH = H - T - VH - B - 8, cw = W - Rm;
+  const n = bars.length, bw = Math.max(1, cw / n * 0.65), x = k => (k + 0.5) * cw / n, y = v => T + (hi - v) / (hi - lo) * PH;
+  const vmax = Math.max(...bars.map(b => b.volume)) || 1, vy = v => T + PH + 8 + VH - v / vmax * VH;
+  let out = '';
+  // grid labels
+  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; out += `<line x1="0" x2="${cw}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`; }
+  // levels
+  let lastY = -99;
+  levels.sort((a, b) => b[0] - a[0]).forEach(([v, col, name]) => { const ly = Math.max(y(v) + 4, lastY + 24); lastY = ly;
+    out += `<line x1="0" x2="${cw}" y1="${y(v)}" y2="${y(v)}" stroke="${col}" stroke-width="1.3" stroke-dasharray="5 4"/>
+      <text x="${cw + 6}" y="${ly - 5}" font-size="11" fill="var(--mut)">${name}</text><text x="${cw + 6}" y="${ly + 8}" font-size="12" font-weight="700" fill="${col}">${esc(num(v))}</text>`; });
+  // bollinger band + MAs
+  if (I) {
+    const band = bars.map((_, k) => at(I.up, k) == null ? null : [x(k), y(at(I.up, k)), y(at(I.lo, k))]).filter(Boolean);
+    if (band.length) out += `<polygon points="${band.map(p => p[0] + ',' + p[1]).join(' ')} ${band.slice().reverse().map(p => p[0] + ',' + p[2]).join(' ')}" fill="var(--blue)" opacity=".07"/>`;
+    [[I.s20, '#d9a800'], [I.s50, 'var(--blue)'], [I.s200, '#8a5cf6']].forEach(([arr, col]) => {
+      const pts = bars.map((_, k) => at(arr, k) == null ? null : `${x(k).toFixed(1)},${y(at(arr, k)).toFixed(1)}`).filter(Boolean);
+      if (pts.length > 1) out += `<polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="1.5"/>`; });
+  }
+  // price
+  if (CH.type === 'line') out += `<polyline points="${bars.map((b, k) => `${x(k).toFixed(1)},${y(b.close).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+  else bars.forEach((b, k) => { const up = b.close >= b.open, col = up ? 'var(--up)' : 'var(--dn)', top = y(Math.max(b.open, b.close)), h = Math.max(1, Math.abs(y(b.open) - y(b.close)));
+    out += `<line x1="${x(k)}" x2="${x(k)}" y1="${y(b.high)}" y2="${y(b.low)}" stroke="${col}"/><rect x="${x(k) - bw / 2}" y="${top}" width="${bw}" height="${h}" fill="${col}"/>`; });
+  const lc = bars[n - 1].close; out += `<circle cx="${x(n - 1)}" cy="${y(lc)}" r="4" fill="var(--ink)"/>`;
+  // volume
+  bars.forEach((b, k) => { out += `<rect x="${x(k) - bw / 2}" y="${vy(b.volume)}" width="${bw}" height="${T + PH + 8 + VH - vy(b.volume)}" fill="${b.close >= b.open ? 'var(--up)' : 'var(--dn)'}" opacity=".35"/>`; });
+  // axis labels
+  const lab = d => CH.range === '1D' ? d.slice(11, 16) : new Date(d.slice(0, 10)).toLocaleDateString('en-GB', {day: '2-digit', month: 'short'});
+  out += `<text x="2" y="${H - 5}" font-size="11" fill="var(--mut)">${esc(lab(bars[0].date))}</text><text x="${cw}" y="${H - 5}" font-size="11" fill="var(--mut)" text-anchor="end">${esc(lab(bars[n - 1].date))}</text>`;
+  if (!small) for (let k = 0; k <= 4; k += 2) { const v = lo + (hi - lo) * k / 4; out += `<text x="4" y="${y(v) - 3}" font-size="10" fill="var(--mut)">${esc(num(v))}</text>`; }
+  svg.innerHTML = out;
+  $('clegend').innerHTML = (I ? '<span><i style="background:#d9a800"></i>20-day avg</span><span><i style="background:var(--blue)"></i>50-day avg</span><span><i style="background:#8a5cf6"></i>200-day avg</span><span><i style="background:var(--blue);opacity:.3"></i>Bollinger band</span>' : '<span>5-minute candles, today</span>') +
+    '<span><i style="background:var(--mut)"></i>Bought</span><span><i style="background:var(--dn)"></i>Stop</span><span><i style="background:var(--up)"></i>+5% step</span>';
+}
+function renderAnalysis(row) {
+  if (!$('ind') || CH.daily.length < 60) return;
+  const I = indicators(CH.daily, liveBar(row)), p = I.last, st = stopFor(row.sym), stop = st ? st.stop : null;
+  const card = (t, v, note, cls = '') => `<div class="ic"><span>${t}</span><b class="${cls}">${v}</b><small class="muted">${note}</small></div>`;
+  const rsiNote = I.RSI >= 70 ? 'overbought (stretched)' : I.RSI <= 30 ? 'oversold' : I.RSI >= 55 ? 'positive momentum' : I.RSI <= 45 ? 'weak momentum' : 'neutral';
+  const macdUp = I.MACD > I.SIG, macdTurn = (I.MACD - I.SIG) > I.MACDp;
+  const bbPos = (p - I.LO) / (I.UP - I.LO);
+  $('ind').innerHTML = [
+    card('Trend vs averages', `${[I.S20, I.S50, I.S200].filter(m => m != null && p > m).length}/3 above`, `20d ${num(I.S20)} · 50d ${num(I.S50)} · 200d ${I.S200 ? num(I.S200) : '–'}`),
+    card('RSI (14)', I.RSI.toFixed(0), rsiNote, I.RSI >= 70 || I.RSI <= 30 ? 'no' : ''),
+    card('MACD', macdUp ? 'Bullish' : 'Bearish', macdTurn ? 'gap widening upward' : 'gap narrowing', macdUp ? 'ok' : 'no'),
+    card('Bollinger position', `${Math.round(bbPos * 100)}%`, bbPos > 0.9 ? 'near upper band (stretched)' : bbPos < 0.1 ? 'near lower band' : 'inside the band'),
+    card('Daily move (ATR)', `±${num(I.atr)}`, `${(I.atr / p * 100).toFixed(1)}% a day on average`),
+    card('20-day high / low', `${num(I.hh20)}`, `low ${num(I.ll20)} · breakout level`),
+    card('Volume today', `${(I.vol / I.vavg).toFixed(1)}×`, 'of the 20-day average (builds through the day)'),
+    card('52-week range', `${num(I.lo52)}–${num(I.hi52)}`, `now ${Math.round((p - I.lo52) / (I.hi52 - I.lo52) * 100)}% of the way up`)].join('');
+  // expected movement (volatility-based, no direction assumed)
+  const band = d => [p * Math.exp(-I.sigma * Math.sqrt(d)), p * Math.exp(I.sigma * Math.sqrt(d))];
+  const sims = 4000; let tFirst = 0, sFirst = 0; const stepN = Math.max(0, Math.floor((p - row.avg) / row.avg * 20)) + 1, tgt = row.avg * (1 + 0.05 * stepN);
+  for (let k = 0; k < sims; k++) { let v = p; for (let d = 0; d < 20; d++) { let u = 0; for (let j = 0; j < 12; j++) u += Math.random(); v *= Math.exp(I.sigma * (u - 6));
+    if (v >= tgt) { tFirst++; break; } if (stop != null && v <= stop) { sFirst++; break; } } }
+  $('expnote').textContent = `Based on how much ${row.sym} has moved over the last 60 days (${(I.sigma * 100).toFixed(1)}% a typical day). Each range is where the price ends up about 2 times out of 3. It shows size, not direction.`;
+  $('exp').innerHTML = [['Tomorrow', 1], ['Next week', 5], ['Next month', 21]].map(([t, d]) => { const [a, b] = band(d);
+    return `<div><span>${t}</span><b>${num(a)} – ${num(b)}</b><small class="muted" style="display:block">±${((Math.exp(I.sigma * Math.sqrt(d)) - 1) * 100).toFixed(1)}%</small></div>`; }).join('') +
+    `<div style="grid-column:1/-1"><span>Next 20 trading days, if moves are random (no trend assumed)</span><b>${Math.round(tFirst / sims * 100)}%</b> reach the next step, +${5 * stepN}% (${num(tgt)}), first · <b>${Math.round(sFirst / sims * 100)}%</b> hit the stop${stop != null ? ` (${num(stop)})` : ''} first · ${Math.round((sims - tFirst - sFirst) / sims * 100)}% neither</div>`;
+  // plain-language analysis
+  const pos = [], neg = [];
+  const above = [I.S20, I.S50, I.S200].filter(m => m != null && p > m).length;
+  (above === 3 ? pos : above <= 1 ? neg : pos).push(above === 3 ? 'The price is above its 20-, 50- and 200-day averages, so short, medium and long-term trends all point up.' : above <= 1 ? 'The price is below most of its averages, so the trend is weak.' : `The price is above ${above} of its 3 averages: the trend is improving but not fully up.`);
+  if (p > I.hh20) pos.push(`It is trading above its 20-day high (${num(I.hh20)}), a breakout.`); else neg.push(`It is ${((I.hh20 - p) / p * 100).toFixed(1)}% below its 20-day high (${num(I.hh20)}), so the breakout isn't confirmed yet.`);
+  if (I.RSI >= 70) neg.push(`RSI is ${I.RSI.toFixed(0)}: after a fast rise the stock is stretched, and pullbacks are common from here.`); else if (I.RSI >= 55) pos.push(`RSI is ${I.RSI.toFixed(0)}: buyers have the edge without it being overheated.`); else if (I.RSI <= 45) neg.push(`RSI is ${I.RSI.toFixed(0)}: momentum is weak.`);
+  (macdUp ? pos : neg).push(macdUp ? `MACD is above its signal line${macdTurn ? ' and the gap is growing' : ', but the gap is shrinking, so momentum is fading'}.` : `MACD is below its signal line${macdTurn ? ', though the gap is closing' : ''}: short-term momentum is negative.`);
+  if (I.ret21 > 0.2) neg.push(`It has risen ${(I.ret21 * 100).toFixed(0)}% in a month. Big, fast rises often pause or pull back.`);
+  if (bbPos > 0.9) neg.push('It is pressing the top of its Bollinger band, another sign it is stretched in the short term.');
+  const view = pos.length - neg.length >= 2 ? 'Mostly positive' : neg.length - pos.length >= 2 ? 'Mostly negative' : 'Mixed';
+  $('ana').innerHTML = `<p><b>${view}.</b> ${pos.length} positive and ${neg.length} cautionary signals on the daily chart.</p>
+    ${pos.map(t => `<p class="ok">▲ ${esc(t)}</p>`).join('')}${neg.map(t => `<p class="no">▼ ${esc(t)}</p>`).join('')}
+    <p>Your position: bought at ${num(row.avg)}; now ${p >= row.avg ? 'up' : 'down'} ${Math.abs((p - row.avg) / row.avg * 100).toFixed(1)}%. ${stop != null ? `The stop at ${num(stop)} is ${((p - stop) / p * 100).toFixed(1)}% below the price, about ${((p - stop) / I.atr).toFixed(1)} normal days' moves away.` : 'No stop-loss is set.'}</p>
+    <p class="muted" style="font-size:13px">Indicators describe what has happened; they can't predict news such as the company's planned share issue (QIP). Not investment advice.</p>`;
+}
+
 
 /* ---------- boot ---------- */
 (async () => {
