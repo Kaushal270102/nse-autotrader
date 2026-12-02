@@ -455,7 +455,7 @@ function renderReal() {
     const pl = (ltp - r.avg) * r.qty, pct = (ltp - r.avg) / r.avg * 100, day = prev ? (ltp - prev) / prev * 100 : 0;
     const g = stopFor(r.sym), stop = g ? g.stop : null;
     const best = Math.max(0, Math.floor(((hi - r.avg) / r.avg * 100 + 1e-9) / 5));  // completed +5% steps (today's high)
-    const lvl = k => r.avg * (1 + 5 * k / 100), stopAt = k => r.avg * (1 + (5 * k - 4) / 100);
+    const lvl = k => r.avg * (1 + 5 * k / 100), stopAt = k => r.avg * (1 + (k === 1 ? 3 : 5 * k - 4) / 100);
     const next = best + 1, lo = Math.min(stop ?? r.avg * 0.92, ltp), top = Math.max(lvl(next), ltp);
     const pos = v => Math.max(0, Math.min(100, (v - lo) / (top - lo) * 100));
     const ladder = [0, 1, 2, 3].map(k => k === 0 ? `<div class="${best === 0 ? 'now' : ''}"><span>Start</span><span>stop ${stop != null ? num(stop) : '–'}</span></div>`
