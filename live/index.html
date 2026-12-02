@@ -56,6 +56,18 @@ td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .gap{display:flex;align-items:center;gap:8px;min-width:150px}.gap .bar{flex:1;height:8px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}
 .gap .bar i{position:absolute;right:0;top:0;bottom:0;border-radius:99px}.gap b{font-size:13px;width:52px;text-align:right;font-variant-numeric:tabular-nums}
 .empty{color:var(--mut);padding:12px 0}
+.real{border:2px solid var(--ink);border-radius:14px;padding:16px;margin-top:4px}
+.rhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;align-items:baseline}
+.rhead .sym{font-size:22px;font-weight:800}.rhead .pl{font-size:30px;font-weight:800;white-space:nowrap}
+.rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.rgrid div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.rgrid span{display:block;font-size:12px;color:var(--mut)}.rgrid b{white-space:nowrap}
+.ladder{position:relative;height:12px;border-radius:99px;background:linear-gradient(90deg,var(--dn),var(--line) 40%,var(--up));margin:18px 0 4px}
+.ladder i{position:absolute;top:-5px;width:4px;height:22px;border-radius:2px;background:var(--ink)}
+.ladder em{position:absolute;top:-22px;transform:translateX(-50%);font-size:11px;font-style:normal;color:var(--mut);white-space:nowrap}
+.lrow{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.steps2{font-size:14px;margin-top:10px;display:grid;gap:4px}.steps2 div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.steps2 .now{font-weight:800;color:var(--ink)}
+@media(max-width:600px){.rgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .botsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
 .bs{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.bs .h{display:flex;justify-content:space-between;gap:8px;font-weight:800}
 .bs .pl{font-size:26px;font-weight:800;white-space:nowrap}.bs .s{font-size:13px;color:var(--mut)}
@@ -108,7 +120,11 @@ details{margin-top:28px;color:var(--mut);font-size:14px}summary{cursor:pointer;f
     </div>
   </section>
 
-  <h2>Bots' trades, live</h2>
+  <h2>My real trades (Zerodha)</h2>
+  <div class="sub" id="realinfo">Real money. Live from your Zerodha account.</div>
+  <div id="realtrades" style="margin-top:10px"><div class="empty">Loading your positions…</div></div>
+
+  <h2>Bots' trades, live (paper)</h2>
   <div class="sub" id="posinfo"></div>
   <div class="botsum" id="botsum" style="margin-top:10px"></div>
   <div id="live"><div class="empty">Waiting for live prices…</div></div>
@@ -146,8 +162,6 @@ details{margin-top:28px;color:var(--mut);font-size:14px}summary{cursor:pointer;f
   <div class="counts" id="chips" role="group" aria-label="Filter stocks"></div>
   <div id="scan"><div class="empty">Loading price history for 50 stocks…</div></div>
 
-  <h2>Your Zerodha holdings and positions</h2>
-  <div id="hold"><div class="empty">Loading…</div></div>
 
   <details><summary>How to read this page</summary>
   <p><b>Gap to breakout</b>: how far the price must rise to beat its 20-day high. <b>Volume</b>: today's volume so far vs the 20-day average; it builds up through the day, so it looks low in the morning. Statuses: <b>Signal</b> = all three rules met now; <b>Breakout, low volume</b> = price rule met, volume not yet; <b>Near</b> = within 2% and in an uptrend; <b>Watching</b> = uptrend, further away; <b>Downtrend</b> = below 50-day average, never bought. The bot's real decision is taken at its 2:45 PM scan. Prices from your Kite connection. Not investment advice.</p></details>
@@ -394,24 +408,66 @@ function renderMargins(p) {
   if (eq.enabled === false) { al.hidden = false; al.textContent = 'Your Zerodha account is still being activated at the exchanges, so adding money and trading are locked for now. Zerodha will notify you when it is active.'; }
   else al.hidden = true;
 }
-function renderHold(h, pos) {
-  const rows = [];
-  (h || []).forEach(x => rows.push([x.tradingsymbol, 'Holding', x.quantity, x.average_price, x.last_price, x.pnl]));
-  (pos || []).filter(x => x.quantity && (!x.view || x.view === 'net')).forEach(x => rows.push([x.tradingsymbol, 'Position (' + x.product + ')', x.quantity, x.average_price, x.last_price, x.pnl]));
-  if (!rows.length) { $('hold').innerHTML = '<div class="empty">No real holdings or open positions in your Zerodha account yet.</div>'; return; }
-  $('hold').innerHTML = `<table class="stack"><thead><tr><th>Stock</th><th>Type</th><th class="n">Qty</th><th class="n">Avg price</th><th class="n">Now</th><th class="n">P&amp;L</th></tr></thead><tbody>${rows.map(r =>
-    `<tr><td data-l="Stock"><b>${esc(r[0])}</b></td><td data-l="Type">${esc(r[1])}</td><td class="n" data-l="Qty">${esc(r[2])}</td><td class="n" data-l="Avg price">${num(r[3])}</td><td class="n" data-l="Now">${num(r[4])}</td><td class="n ${r[5] >= 0 ? 'ok' : 'no'}" data-l="P&L"><b>${inr(r[5])}</b></td></tr>`).join('')}</tbody></table>`;
+const R = {hold: [], pos: [], gtt: [], q: {}, unq: null, qsyms: ''};
+function realRows() {
+  const m = {};
+  const add = (sym, qty, avg, last, close) => { if (!qty) return; const x = m[sym] || (m[sym] = {sym, qty: 0, cost: 0, last, close});
+    x.cost += qty * avg; x.qty += qty; x.last = last ?? x.last; x.close = close ?? x.close; };
+  R.hold.forEach(h => add(h.tradingsymbol, (h.quantity || 0) + (h.t1_quantity || 0), h.average_price, h.last_price, h.close_price));
+  R.pos.filter(p => p.product === 'CNC' && p.quantity > 0 && (!p.view || p.view === 'net')).forEach(p => add(p.tradingsymbol, p.quantity, p.average_price, p.last_price, p.close_price));
+  return Object.values(m).map(x => ({...x, avg: x.cost / x.qty}));
 }
+function stopFor(sym) {
+  const g = R.gtt.find(g => g.status === 'active' && g.condition && g.condition.tradingsymbol === sym && (g.orders || []).some(o => o.transaction_type === 'SELL'));
+  if (!g) return null;
+  const tv = g.condition.trigger_values || [];
+  return {stop: tv[0], target: tv.length > 1 ? tv[1] : null, id: g.id};
+}
+function renderReal() {
+  const rows = realRows();
+  if (!rows.length) { $('realtrades').innerHTML = '<div class="empty">No real stocks held right now.</div>'; return; }
+  const syms = rows.map(r => 'NSE:' + r.sym).sort().join(',');
+  if (syms !== R.qsyms && S.mcp) {  // live quotes for held stocks
+    R.qsyms = syms; if (R.unq) R.unq();
+    R.unq = S.mcp.watchTool(K, 'market', {mode: 'quote', instruments: syms.split(',')}, ev => {
+      if (ev.type !== 'data') return; const p = payloadOf(ev.result); if (p && p.data) { R.q = p.data; renderReal(); }
+    }, {refetchInterval: 30000});
+  }
+  $('realtrades').innerHTML = rows.map(r => {
+    const q = R.q['NSE:' + r.sym], ltp = q ? q.last_price : r.last, prev = q ? q.ohlc.close : r.close, hi = q ? Math.max(q.ohlc.high, ltp) : ltp;
+    const pl = (ltp - r.avg) * r.qty, pct = (ltp - r.avg) / r.avg * 100, day = prev ? (ltp - prev) / prev * 100 : 0;
+    const g = stopFor(r.sym), stop = g ? g.stop : null;
+    const best = Math.max(0, Math.floor(((hi - r.avg) / r.avg * 100 + 1e-9) / 5));  // completed +5% steps (today's high)
+    const lvl = k => r.avg * (1 + 5 * k / 100), stopAt = k => r.avg * (1 + (5 * k - 4) / 100);
+    const next = best + 1, lo = Math.min(stop ?? r.avg * 0.92, ltp), top = Math.max(lvl(next), ltp);
+    const pos = v => Math.max(0, Math.min(100, (v - lo) / (top - lo) * 100));
+    const ladder = [0, 1, 2, 3].map(k => k === 0 ? `<div class="${best === 0 ? 'now' : ''}"><span>Start</span><span>stop ${stop != null ? num(stop) : '–'}</span></div>`
+      : `<div class="${best === k ? 'now' : ''}"><span>At +${5 * k}% (${num(lvl(k))})</span><span>stop → ${num(stopAt(k))} (+${5 * k - 4}%)${best >= k ? ' ✓ reached' : ''}</span></div>`).join('');
+    const behind = stop != null && best >= 1 && stop < stopAt(best) - 0.05;
+    return `<div class="real"><div class="rhead"><div><span class="sym">${esc(r.sym)}</span> <span class="sub">${esc(+r.qty)} shares · avg ${num(r.avg)}</span></div>
+      <div class="pl ${pl >= 0 ? 'ok' : 'no'}">${inr(pl)} <span style="font-size:16px">(${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}%)</span></div></div>
+      <div class="rgrid"><div><span>Live price</span><b>${num(ltp)}</b></div><div><span>Today</span><b class="${day >= 0 ? 'ok' : 'no'}">${pct2(day)}</b></div>
+        <div><span>Invested</span><b>${inr(r.avg * r.qty)}</b></div><div><span>Stop-loss (GTT)</span><b class="no">${stop != null ? num(stop) : 'none set'}</b></div></div>
+      <div class="ladder" aria-label="Price between stop and next step">${stop != null ? `<em style="left:${pos(stop)}%">stop</em>` : ''}<em style="left:${pos(r.avg)}%">bought</em><em style="left:${pos(lvl(next))}%">+${5 * next}%</em>
+        <i style="left:calc(${pos(ltp)}% - 2px)"></i></div>
+      <div class="lrow"><span>${num(lo)}</span><span>${num(top)}</span></div>
+      <div class="steps2">${ladder}</div>
+      ${behind ? `<div class="alert">Price has reached +${5 * best}%: the stop should be raised to ${num(stopAt(best))}. Ask Claude in chat to "move stop".</div>` : ''}
+      <div class="sub" style="margin-top:8px">Next step: at ${num(lvl(next))} the stop moves to ${num(stopAt(next))}. Possible loss if the stop hits now: ${stop != null ? inr((stop - r.avg) * r.qty) : '–'} (before charges).</div></div>`;
+  }).join('');
+}
+const pct2 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + '%';
 
 /* ---------- boot ---------- */
 (async () => {
   let mcp = null;
   try { mcp = await claude.use('mcp'); } catch (e) {}
+  S.mcp = mcp;
   if (!mcp) {
     $('title').textContent = 'Open this page in Claude to see live data';
     $('pagealert').hidden = false;
     $('pagealert').textContent = 'Live prices come from your Kite connection, which only works when this page is opened inside Claude.';
-    $('scan').innerHTML = '<div class="empty">Live scanner unavailable in this view.</div>'; $('hold').innerHTML = '';
+    $('scan').innerHTML = '<div class="empty">Live scanner unavailable in this view.</div>'; $('realtrades').innerHTML = '';
     return;
   }
   const showPageErr = e => { $('pagealert').hidden = false; $('pagealert').textContent = errText(e); };
@@ -467,15 +523,14 @@ function renderHold(h, pos) {
     catch (e) { $('moneyalert').hidden = false; $('moneyalert').textContent = errText(e); }
   });
 
-  // holdings + positions
-  let H = [], P = [];
-  const onHP = which => ev => {
-    if (ev.type === 'error') { $('hold').innerHTML = `<div class="empty">${esc(errText(ev.error))}</div>`; return; }
-    const p = payloadOf(ev.result); if (which === 'h') H = (p && p.data) || []; else P = (p && p.data) || [];
-    renderHold(H, P);
+  // real trades: holdings + positions + stop-loss GTTs
+  const onReal = which => ev => {
+    if (ev.type === 'error') { $('realtrades').innerHTML = `<div class="empty">${esc(errText(ev.error))}</div>`; return; }
+    const p = payloadOf(ev.result); R[which] = (p && p.data) || []; renderReal();
   };
-  const unH = mcp.watchTool(K, 'portfolio', {mode: 'holdings', type: 'full'}, onHP('h'), {refetchInterval: 120000});
-  const unP = mcp.watchTool(K, 'portfolio', {mode: 'positions'}, onHP('p'), {refetchInterval: 60000});
+  mcp.watchTool(K, 'portfolio', {mode: 'holdings', type: 'full'}, onReal('hold'), {refetchInterval: 120000});
+  mcp.watchTool(K, 'portfolio', {mode: 'positions'}, onReal('pos'), {refetchInterval: 60000});
+  mcp.watchTool(K, 'gtt', {mode: 'list'}, onReal('gtt'), {refetchInterval: 120000});
 })();
 }
 </script></body></html>
