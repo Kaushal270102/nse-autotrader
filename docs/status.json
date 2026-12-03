@@ -1,5 +1,5 @@
 {
- "updated": "03 Dec 15:00",
+ "updated": "03 Dec 15:03",
  "market": "in",
  "cur": "₹",
  "capital": 20000,
@@ -10,11 +10,11 @@
   {
    "name": "2:45 PM bot",
    "booked": 0,
-   "last_run": "03 Dec 14:45",
+   "last_run": "03 Dec 15:03",
    "kpi": {
-    "total": 10.43,
+    "total": 12.83,
     "booked": 0,
-    "open": 10.43,
+    "open": 12.83,
     "closed": 0,
     "winrate": "–",
     "positions": 1,
@@ -38,9 +38,9 @@
    "booked": 0,
    "last_run": "03 Dec 15:00",
    "kpi": {
-    "total": -109.22,
+    "total": -101.91999999999999,
     "booked": 0,
-    "open": -109.22,
+    "open": -101.91999999999999,
     "closed": 0,
     "winrate": "–",
     "positions": 3,
