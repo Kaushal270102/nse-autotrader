@@ -1,24 +1,24 @@
 # AutoTrader · India paper dashboard
-_Updated 02 Dec 2026, 15:19 IST · ₹20,000 paper money per bot_
+_Updated 03 Dec 2026, 09:30 IST · ₹20,000 paper money per bot_
 
 | | 2:45 PM bot | All-day bot |
 |---|---|---|
-| Total P&L | −₹35 | −₹161 |
+| Total P&L | ₹18 | −₹110 |
 | Booked | ₹0 | ₹0 |
-| Open (unbooked) | −₹35 | −₹161 |
+| Open (unbooked) | ₹18 | −₹110 |
 | Cash | ₹16,653 | ₹12,590 |
 | Closed trades | 0 | 0 |
 | Win rate | – | – |
 | Open positions | 1/3 | 3/3 |
-| Last run | 02 Dec 15:19: Scanned 50 stocks at 14:45: 1 signal(s). | 02 Dec 15:19: Outside buying hours (09:30–15:15). |
+| Last run | 02 Dec 15:19: Scanned 50 stocks at 14:45: 1 signal(s). | 03 Dec 09:30: Checked 50 stocks at 09:30: 1 new breakout(s). |
 
 ## Open positions
 | Bot | Stock | Qty | Bought | Now | Stop | Target | P&L |
 |---|---|---|---|---|---|---|---|
-| 2:45 PM bot | **BEL** | 8 | 418.35 | 417.00 | 394.74 | 465.58 | −₹35 |
-| All-day bot | **HINDUNILVR** | 1 | 2172.50 | 2140.00 | 2029.74 | 2458.01 | −₹54 |
-| All-day bot | **SBILIFE** | 1 | 1880.80 | 1840.00 | 1744.02 | 2154.36 | −₹62 |
-| All-day bot | **BEL** | 8 | 419.60 | 417.00 | 396.35 | 466.10 | −₹45 |
+| 2:45 PM bot | **BEL** | 8 | 418.35 | 423.70 | 394.74 | 465.58 | ₹18 |
+| All-day bot | **HINDUNILVR** | 1 | 2172.50 | 2141.40 | 2029.74 | 2458.01 | −₹53 |
+| All-day bot | **SBILIFE** | 1 | 1880.80 | 1835.90 | 1744.02 | 2154.36 | −₹66 |
+| All-day bot | **BEL** | 8 | 419.60 | 423.70 | 396.35 | 466.10 | ₹8 |
 
 ## Closed trades
 _None yet_
