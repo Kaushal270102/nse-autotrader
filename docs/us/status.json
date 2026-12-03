@@ -1,5 +1,5 @@
 {
- "updated": "03 Dec 15:30",
+ "updated": "03 Dec 15:38",
  "market": "us",
  "cur": "$",
  "capital": 216.71,
@@ -10,7 +10,7 @@
   {
    "name": "Near-close bot",
    "booked": 0,
-   "last_run": "02 Dec 15:40",
+   "last_run": "03 Dec 15:38",
    "kpi": {
     "total": 0.0,
     "booked": 0,
