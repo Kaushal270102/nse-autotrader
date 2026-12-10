@@ -12,9 +12,9 @@
    "booked": 0,
    "last_run": "10 Dec 15:18",
    "kpi": {
-    "total": 6.3799999999999955,
+    "total": 5.8799999999999955,
     "booked": 0,
-    "open": 6.3799999999999955,
+    "open": 5.8799999999999955,
     "closed": 0,
     "winrate": "–",
     "positions": 3,
@@ -50,11 +50,11 @@
   {
    "name": "All-day bot",
    "booked": 0,
-   "last_run": "10 Dec 15:15",
+   "last_run": "10 Dec 15:18",
    "kpi": {
-    "total": -106.22,
+    "total": -107.12,
     "booked": 0,
-    "open": -106.22,
+    "open": -107.12,
     "closed": 0,
     "winrate": "–",
     "positions": 3,
