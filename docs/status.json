@@ -10,11 +10,11 @@
   {
    "name": "2:45 PM bot",
    "booked": 0,
-   "last_run": "10 Dec 15:18",
+   "last_run": "11 Dec 14:45",
    "kpi": {
-    "total": -30.92,
+    "total": -29.82,
     "booked": 0,
-    "open": -30.92,
+    "open": -29.82,
     "closed": 0,
     "winrate": "–",
     "positions": 3,
@@ -52,9 +52,9 @@
    "booked": 0,
    "last_run": "11 Dec 14:45",
    "kpi": {
-    "total": -127.82,
+    "total": -127.22,
     "booked": 0,
-    "open": -127.82,
+    "open": -127.22,
     "closed": 0,
     "winrate": "–",
     "positions": 3,
