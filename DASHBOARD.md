@@ -3,24 +3,24 @@ _Updated 11 Dec 2026, 15:18 IST · ₹20,000 paper money per bot_
 
 | | 2:45 PM bot | All-day bot |
 |---|---|---|
-| Total P&L | −₹29 | −₹128 |
+| Total P&L | −₹30 | −₹129 |
 | Booked | ₹0 | ₹0 |
-| Open (unbooked) | −₹29 | −₹128 |
+| Open (unbooked) | −₹30 | −₹129 |
 | Cash | ₹13,234 | ₹12,590 |
 | Closed trades | 0 | 0 |
 | Win rate | – | – |
 | Open positions | 3/3 | 3/3 |
-| Last run | 11 Dec 15:18: Scanned 50 stocks at 14:45: 0 signal(s). | 11 Dec 15:15: Outside buying hours (09:30–15:15). |
+| Last run | 11 Dec 15:18: Scanned 50 stocks at 14:45: 0 signal(s). | 11 Dec 15:18: Outside buying hours (09:30–15:15). |
 
 ## Open positions
 | Bot | Stock | Qty | Bought | Now | Stop | Target | P&L |
 |---|---|---|---|---|---|---|---|
-| 2:45 PM bot | **BEL** | 8 | 418.35 | 420.15 | 394.74 | 465.58 | −₹10 |
-| 2:45 PM bot | **HCLTECH** | 1 | 1508.30 | 1534.90 | 1367.99 | 1788.93 | ₹7 |
-| 2:45 PM bot | **TECHM** | 2 | 955.60 | 952.85 | 864.57 | 1137.66 | −₹26 |
+| 2:45 PM bot | **BEL** | 8 | 418.35 | 420.00 | 394.74 | 465.58 | −₹11 |
+| 2:45 PM bot | **HCLTECH** | 1 | 1508.30 | 1535.20 | 1367.99 | 1788.93 | ₹7 |
+| 2:45 PM bot | **TECHM** | 2 | 955.60 | 952.90 | 864.57 | 1137.66 | −₹26 |
 | All-day bot | **HINDUNILVR** | 1 | 2172.50 | 2197.70 | 2029.74 | 2458.01 | ₹4 |
 | All-day bot | **SBILIFE** | 1 | 1880.80 | 1790.00 | 1744.02 | 2154.36 | −₹112 |
-| All-day bot | **BEL** | 8 | 419.60 | 420.15 | 396.35 | 466.10 | −₹20 |
+| All-day bot | **BEL** | 8 | 419.60 | 420.00 | 396.35 | 466.10 | −₹21 |
 
 ## Closed trades
 _None yet_
