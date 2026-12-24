@@ -10,7 +10,7 @@ _Updated 24 Dec 2026, 15:50 US Eastern · $216.71 paper money per bot_
 | Closed trades | 0 | 0 |
 | Win rate | – | – |
 | Open positions | 0/3 | 0/3 |
-| Last run | 24 Dec 15:50: Scanned 103 stocks at 15:45: 0 signal(s). | 24 Dec 15:45: Outside buying hours (09:45–15:45). |
+| Last run | 24 Dec 15:50: Scanned 103 stocks at 15:45: 0 signal(s). | 24 Dec 15:50: Outside buying hours (09:45–15:45). |
 
 ## Open positions
 _None_
