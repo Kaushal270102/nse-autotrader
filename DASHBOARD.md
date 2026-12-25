@@ -1,5 +1,5 @@
 # AutoTrader · India paper dashboard
-_Updated 24 Dec 2026, 16:29 IST · ₹20,000 paper money per bot_
+_Updated 25 Dec 2026, 16:40 IST · ₹20,000 paper money per bot_
 
 | | 2:45 PM bot | All-day bot |
 |---|---|---|
@@ -10,7 +10,7 @@ _Updated 24 Dec 2026, 16:29 IST · ₹20,000 paper money per bot_
 | Closed trades | 0 | 1 |
 | Win rate | – | 0% |
 | Open positions | 3/3 | 2/3 |
-| Last run | 24 Dec 16:29: Scanned 50 stocks at 16:29: 0 signal(s). | 24 Dec 16:29: Outside buying hours (09:30–15:15). |
+| Last run | 25 Dec 16:40: Market closed today: no scan. | 24 Dec 16:29: Outside buying hours (09:30–15:15). |
 
 ## Open positions
 | Bot | Stock | Qty | Bought | Now | Stop | Target | P&L |
