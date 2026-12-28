@@ -1,5 +1,5 @@
 {
- "updated": "25 Dec 15:50",
+ "updated": "28 Dec 18:33",
  "market": "us",
  "cur": "$",
  "capital": 216.71,
@@ -10,7 +10,7 @@
   {
    "name": "Near-close bot",
    "booked": 0,
-   "last_run": "25 Dec 15:50",
+   "last_run": "28 Dec 18:33",
    "kpi": {
     "total": 0.0,
     "booked": 0,
@@ -21,7 +21,7 @@
     "max": 3,
     "cash": 216.71
    },
-   "note": "Market closed today: no scan.",
+   "note": "Scanned 103 stocks at 18:33: 0 signal(s).",
    "closed": 0,
    "positions": []
   },
