@@ -1,5 +1,5 @@
 # AutoTrader · US paper dashboard
-_Updated 31 Dec 2026, 15:50 US Eastern · $216.71 paper money per bot_
+_Updated 01 Jan 2027, 16:03 US Eastern · $216.71 paper money per bot_
 
 | | Near-close bot | All-day bot |
 |---|---|---|
@@ -10,7 +10,7 @@ _Updated 31 Dec 2026, 15:50 US Eastern · $216.71 paper money per bot_
 | Closed trades | 0 | 0 |
 | Win rate | – | – |
 | Open positions | 0/3 | 0/3 |
-| Last run | 31 Dec 15:50: S&P 500 below its 50-day average: no buying today. | 31 Dec 15:50: Outside buying hours (09:45–15:45). |
+| Last run | 01 Jan 16:03: Market closed today: no scan. | 31 Dec 15:50: Outside buying hours (09:45–15:45). |
 
 ## Open positions
 _None_
