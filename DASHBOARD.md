@@ -1,23 +1,23 @@
 # AutoTrader · India paper dashboard
-_Updated 31 Dec 2026, 17:11 IST · ₹20,000 paper money per bot_
+_Updated 01 Jan 2027, 17:24 IST · ₹20,000 paper money per bot_
 
 | | 2:45 PM bot | All-day bot |
 |---|---|---|
-| Total P&L | −₹405 | −₹383 |
+| Total P&L | −₹433 | −₹383 |
 | Booked | −₹171 | −₹383 |
-| Open (unbooked) | −₹234 | ₹0 |
+| Open (unbooked) | −₹261 | ₹0 |
 | Cash | ₹14,179 | ₹19,617 |
 | Closed trades | 1 | 3 |
 | Win rate | 0% | 0% |
 | Open positions | 3/3 | 0/3 |
-| Last run | 31 Dec 17:11: Scanned 50 stocks at 17:11: 0 signal(s). | 31 Dec 17:11: Outside buying hours (09:30–15:15). |
+| Last run | 01 Jan 17:24: Scanned 50 stocks at 17:24: 1 signal(s). | 31 Dec 17:11: Outside buying hours (09:30–15:15). |
 
 ## Open positions
 | Bot | Stock | Qty | Bought | Now | Stop | Target | P&L |
 |---|---|---|---|---|---|---|---|
-| 2:45 PM bot | **HCLTECH** | 1 | 1508.30 | 1434.50 | 1367.99 | 1788.93 | −₹94 |
-| 2:45 PM bot | **TECHM** | 2 | 955.60 | 918.00 | 864.57 | 1137.66 | −₹96 |
-| 2:45 PM bot | **BAJFINANCE** | 2 | 1115.40 | 1104.10 | 1035.36 | 1275.47 | −₹44 |
+| 2:45 PM bot | **HCLTECH** | 1 | 1508.30 | 1418.00 | 1367.99 | 1788.93 | −₹110 |
+| 2:45 PM bot | **TECHM** | 2 | 955.60 | 914.50 | 864.57 | 1137.66 | −₹103 |
+| 2:45 PM bot | **BAJFINANCE** | 2 | 1115.40 | 1102.00 | 1035.36 | 1275.47 | −₹48 |
 
 ## Closed trades
 | Bot | Closed | Stock | Bought | Sold | Reason | P&L |
