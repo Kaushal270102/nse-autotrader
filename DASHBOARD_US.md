@@ -10,7 +10,7 @@ _Updated 01 Jan 2027, 16:03 US Eastern · $216.71 paper money per bot_
 | Closed trades | 0 | 0 |
 | Win rate | – | – |
 | Open positions | 0/3 | 0/3 |
-| Last run | 01 Jan 16:03: Market closed today: no scan. | 31 Dec 15:50: Outside buying hours (09:45–15:45). |
+| Last run | 01 Jan 16:03: Market closed today: no scan. | 01 Jan 16:03: Market closed: no scan. |
 
 ## Open positions
 _None_
